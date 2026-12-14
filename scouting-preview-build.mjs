@@ -48,68 +48,8 @@ await writeFile(root+'/dynasty-engine/index.html',
   engineWithMovers.replace('</head>', '<meta name="robots" content="noindex,nofollow">'+memberPrepaint+styles+'</head>'));
 const publicBuild=process.env.VERCEL_ENV==='production';
 
-// Payment safety: the preview uses the live Supabase project. Until a truly
-// isolated Stripe sandbox and membership datastore are connected, do NOT allow
-// visitors (including the owner) to start a potentially live Checkout session.
-// This modifies only the preview build output, never the source or production.
-if(!publicBuild){
- const billingPath=root+'/bbb-plus-v1.js';
- let billingSource=await readFile(billingPath,'utf8');
- const checkoutStart=billingSource.indexOf('  async function checkout(){');
- const portalStart=billingSource.indexOf('  async function portal(){',checkoutStart);
- const followingNav=billingSource.indexOf('  function nav(){',portalStart);
- if(checkoutStart<0||portalStart<0||followingNav<0)
-   throw new Error('Could not safely isolate billing handlers for payment-free preview');
- const sandboxCheckoutUrl='https://buy.stripe.com/test_fZu4gs2l73vXaRC1HT4F200';
-// Keep live Supabase billing APIs entirely absent in preview bundles.
-// The test link is on the isolated Stripe sandbox account and cannot grant a live entitlement.
-const cardStart=billingSource.indexOf('  function card(){');
-const cardEnd=billingSource.indexOf('  function markup(){',cardStart);
-if(cardStart<0||cardEnd<=cardStart)throw new Error('BBB+ card markup could not be located');
-let cardSource=billingSource.slice(cardStart,cardEnd);
-const btnStart=cardSource.indexOf('const p=price(), active=isActive(), btn=');
-const btnEnd=cardSource.indexOf(';\n    return ',btnStart);
-if(btnStart<0||btnEnd<0)throw new Error('BBB+ preview checkout button not found');
-cardSource=cardSource.slice(0,btnStart)+
-  `const p=price(), active=isActive(), btn='<button class="bbb-plus-btn" id="bbbPlusCheckout" type="button">TEST STRIPE CHECKOUT · NO REAL CHARGE</button>'`+
-  cardSource.slice(btnEnd);
-cardSource=cardSource.replace(
-  '<div class="bbb-plus-note">Rankings stay free. Sleeper league connections will also be free for everyone if third-party API permission is granted.',
-  '<div class="bbb-plus-note"><strong>PREVIEW TEST MODE:</strong> This uses a separate Stripe sandbox, charges no real money, and will not activate a live BBB+ subscription.<br>Rankings stay free. Sleeper league connections are free if approved.'
-);
-billingSource=billingSource.slice(0,cardStart)+cardSource+billingSource.slice(cardEnd);
-// Card markup changed length; locate the payment functions again before slicing.
-const safeCheckoutStart=billingSource.indexOf('  async function checkout(){');
-const safePortalStart=billingSource.indexOf('  async function portal(){',safeCheckoutStart);
-const safeFollowingNav=billingSource.indexOf('  function nav(){',safePortalStart);
-if(safeCheckoutStart<0||safePortalStart<0||safeFollowingNav<0)
-  throw new Error('Preview payment handlers missing after card transformation');
-const blockedMessage='BBB+ PREVIEW: Billing management is unavailable because this environment is not connected to a test membership datastore.';
- billingSource=billingSource.slice(0,safeCheckoutStart)+
-   '  // PREVIEW_PAYMENT_LOCK — No Stripe requests are made by these handlers.\n'+
-   '  async function checkout(){const url='+JSON.stringify(sandboxCheckoutUrl)+';const browser=(window.top&&window.top!==window)?window.top:window;browser.location.assign(url);}\n'+
-   '  async function portal(){alert('+JSON.stringify(blockedMessage)+');}\n'+
-   billingSource.slice(safeFollowingNav);
- // Make the safety state clear before a member even clicks.
- // The primary preview checkout button now opens a sandbox-only Stripe URL.
- if(!billingSource.includes("TEST STRIPE CHECKOUT")||!billingSource.includes("buy.stripe.com/test_"))
-   throw new Error('The BBB+ preview did not receive its sandbox checkout button');
- if(billingSource.includes("'/functions/v1/bbb-plus-checkout'")||
-    billingSource.includes("'/functions/v1/bbb-plus-portal'"))
-   throw new Error('Preview still contains a live payment endpoint call');
- await writeFile(billingPath,billingSource);
- console.log('BBB+ preview payments locked: no live Stripe checkout or billing portal calls.');
-}
-
-if(!publicBuild){
- const url='https://buy.stripe.com/test_fZu4gs2l73vXaRC1HT4F200';
- const instruction='<section class="bbb-preview-test-stripe" style="margin:22px auto;max-width:1080px;padding:18px;border:1px solid #3b7a55;background:#0b2417;border-radius:14px;color:#e6f6e9"><strong>STRIPE TEST MODE — NO REAL CHARGES</strong><p>This test checkout is separate from live BBB+ and does not activate a real membership. Use Stripe test card 4242 4242 4242 4242, any future expiration, any three-digit CVC, and any valid ZIP.</p><a style="color:#8ff2b4;text-decoration:underline" target="_blank" rel="noopener noreferrer" href="'+url+'">Open BBB+ sandbox checkout ↗</a></section>';
- const source=root+'/bbb-plus-v1.js';
- let src=await readFile(source,'utf8');
- src=src.replace('  function nav(){', '  function nav(){');
- src += '\n;(function(){function add(){if(!location.hash.includes("plus"))return;let v=document.querySelector("#plusView");if(v&&!v.querySelector(".bbb-preview-test-stripe")){v.insertAdjacentHTML("afterbegin",'+JSON.stringify(instruction)+');}}window.addEventListener("hashchange",()=>setTimeout(add,300));setTimeout(add,1700);setTimeout(add,3500);})();\n';
- await writeFile(source,src);
-}
+// The original legacy asset name is retained for compatibility; no paid checkout is shipped.
+await copyFile('bbb-free-account-tools.js',root+'/bbb-plus-v1.js');
 let preview=await readFile('scouting-preview.html','utf8');
 // Preserve stylesheet cascade order while reducing six blocking CSS files to one.
 // Emit a single, cacheable asset; keep original assets for existing references.
@@ -131,7 +71,7 @@ for(const [i,file] of styleSources.entries()){
 if(!preview.includes('<script defer src="/scouting-profile-v5.js"></script>'))
  throw new Error('Scouting profile module tag missing; cannot insert Film Notebook runtime');
 preview=preview.replace('<script defer src="/scouting-profile-v5.js"></script>',
-  '<script defer src="/bbb-plus-film-notebook.js"></script><script defer src="/scouting-profile-v5.js"></script>');
+  '<script defer src="/scouting-profile-v5.js"></script>');
 preview=preview.replace('</head>',
   '<link rel="preconnect" href="https://twbduhmibbotregdxlla.supabase.co" crossorigin>'+
   '<link rel="dns-prefetch" href="//i.ytimg.com">'+
@@ -182,7 +122,7 @@ const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;'
 const canonical='https://bobbysbigboard.com';
 const metaPage=(source,{title,description,path,robots})=>{
   let doc=source.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+htmlEscape(title)+'</title>')
-    .replace(/<meta name="robots" content="[^"]*">/i,'<meta name="robots" content="'+(robots||'index,follow')+'">');
+    .replace(/<meta name="robots" content="[^"]*">/i,'<meta name="robots" content="'+(publicBuild?(robots||'index,follow'):'noindex,nofollow')+'">');
   const metadata=[
    '<meta name="description" content="'+htmlEscape(description)+'">',
    '<link rel="canonical" href="'+canonical+htmlEscape(path)+'">',
@@ -200,7 +140,8 @@ const metaPage=(source,{title,description,path,robots})=>{
 };
 let publicSitemap='';
 let routedProfileSlugs=[];
-if(publicBuild){
+const draftStaticRoutes=[],draftIndexableRoutes=[];
+{
  const landing=[
   ['','Film, Scouting & Dynasty Rankings','Detailed football scouting reports, player film breakdowns, draft prospects and Superflex dynasty rankings from Bobby’s Big Board.'],
   ['players','Football Player Scouting Database','Explore NFL and college prospect scouting, verified athletic profiles, player grades, production, and connected game film.'],
@@ -240,7 +181,7 @@ if(publicBuild){
  }
  const [profileRows,gradeRows,rankingRows]=await Promise.all([
   publicRows('site_profiles','select=player_key,name,pos,team,college,draft_year,overall_breakdown,latest_weekly_update,weekly_update_date,breakdown_updated&limit=1000'),
-  publicRows('site_prospects','select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection&limit=600'),
+  publicRows('site_prospects','select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection,development_plan,comp_explanation&limit=600'),
   publicRows('site_dynasty','select=player_key,name,pos,team,rank,pr,overview,latest_update,weekly_update_date&limit=600')
  ]);
  const byProfile=new Map(profileRows.map(row=>[row.player_key,row]));
@@ -254,6 +195,33 @@ if(publicBuild){
  const clipText=(v,n=1000)=>{const s=normalize(v);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s};
  const facts=(label,value)=>value!=null&&String(value).trim()!==''?
    '<div class="bbb-seo-fact"><dt>'+htmlEscape(label)+'</dt><dd>'+htmlEscape(value)+'</dd></div>':'';
+ const currentYear=2027;
+ const positionNames={QB:'Quarterback',RB:'Running Back',WR:'Wide Receiver',TE:'Tight End'};
+ const draftYears=[...new Set([2027,2028,...gradeRows.map(g=>Number(g.year)).filter(y=>Number.isInteger(y)&&y>=2000&&y<=2100)])].sort((a,b)=>b-a);
+ const draftNav=year=>'<nav class="bbb-position-grid bbb-static-position-nav" aria-label="Draft position rankings"><a href="/draft/'+year+'"><strong>All prospects</strong><small>Big board →</small></a>'+Object.entries(positionNames).map(([pos,name])=>'<a href="/draft/'+year+'/'+pos.toLowerCase()+'"><strong>'+htmlEscape(name)+'</strong><small>'+pos+' rankings →</small></a>').join('')+'</nav>';
+ const boardRows=(year,pos)=>gradeRows.filter(g=>Number(g.year)===year&&(!pos||g.pos===pos)&&g.grade!=null&&Number.isFinite(Number(g.grade))&&/^[a-z0-9-]+$/.test(g.player_key)).sort((a,b)=>Number(b.grade)-Number(a.grade)||String(a.name).localeCompare(String(b.name)));
+ const draftPage=(year,pos,route)=>{
+   const rows=boardRows(year,pos);
+   const label=year+' NFL Draft '+(pos?positionNames[pos]+' Rankings':'Big Board');
+   const content='<section class="section bbb-static-draft" data-bbb-static-draft data-route="'+htmlEscape(route)+'"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · INDEPENDENT FILM SCOUTING</div><h1>'+htmlEscape(label)+'</h1><p class="lead">Original scouting reports and prospect grades by Bobby Wilson. Free to read. Rankings reflect recorded evaluations, not official draft declarations.</p>'+draftNav(year)+'<p class="bbb-draft-archives">Draft classes: '+draftYears.map(y=>'<a href="/draft/'+y+'">'+y+'</a>').join(' · ')+'</p>'+(rows.length?'<div class="bbb-static-table"><table><thead><tr><th scope="col">Rank</th><th scope="col">Prospect</th><th scope="col">Position</th><th scope="col">College</th><th scope="col">BBB grade</th></tr></thead><tbody>'+rows.map((g,i)=>'<tr><td>'+(i+1)+'</td><td><a href="/scouting/'+htmlEscape(g.player_key)+'">'+htmlEscape(g.name)+'</a></td><td>'+htmlEscape(g.pos)+'</td><td>'+htmlEscape(byProfile.get(g.player_key)?.college||'—')+'</td><td>'+htmlEscape(Number(g.grade).toFixed(1))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Scouting grades for this group are not published yet. Browse the other positions for recorded evaluations.</p>')+'<p><a class="sectionlink" href="/film">Watch film breakdowns →</a> · <a class="sectionlink" href="/dynasty/rankings">Explore dynasty rankings →</a></p></div></section>';
+   const path=route==='/draft'?'/draft/'+year:route;
+   const doc=metaPage(preview,{title:label+' & Scouting Reports | Bobby’s Big Board',description:'Free '+label.toLowerCase()+' with independent grades, player profiles and original scouting reports by Bobby Wilson.',path,robots:rows.length?'index,follow':'noindex,follow'}).replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+content+'</main>');
+   if(!doc.includes(content))throw new Error('Draft SEO markup was not generated for '+route);
+   return {doc,rows};
+ };
+ const draftRoot=draftPage(currentYear,null,'/draft');
+ if(!draftRoot.rows.length)throw new Error('Draft SEO board missing graded players');
+ await writeFile(directory+'/landing/draft.html',draftRoot.doc);
+ for(const year of draftYears)for(const pos of [null,...Object.keys(positionNames)]){
+   const route='/draft/'+year+(pos?'/'+pos.toLowerCase():'');
+   const file='draft-'+year+(pos?'-'+pos.toLowerCase():'')+'.html';
+   const {doc,rows}=draftPage(year,pos,route);
+   await writeFile(directory+'/landing/'+file,doc);
+   draftStaticRoutes.push({src:route+'/?$',dest:'/seo/scouting/landing/'+file});
+   if(rows.length)draftIndexableRoutes.push(route);
+ }
+ const homeContent='<section class="hero"><div class="wrap"><div class="eyebrow">INDEPENDENT FOOTBALL SCOUTING</div><h1>Football, beyond the box score.</h1><p class="lead">Free original NFL Draft scouting reports, film breakdowns, player grades and dynasty football tools by Bobby Wilson.</p><div class="actions"><a class="primary" href="/draft/2027">2027 NFL Draft Big Board →</a><a class="secondary" href="/film">Film Room →</a></div></div></section><section class="section"><div class="wrap"><h2>Explore the 2027 class</h2>'+draftNav(2027)+'<h2>More football analysis</h2><p><a href="/players">Player directory</a> · <a href="/dynasty/rankings">Superflex Top 500</a> · <a href="/dynasty/trade">Trade calculator</a> · <a href="/dynasty/rookies">Rookie rankings</a></p></div></section>';
+ await writeFile(root+'/index.html',metaPage(preview,{title:'NFL Draft Scouting, Film & Dynasty Rankings | Bobby’s Big Board',description:'Free original NFL Draft reports, prospect grades, football film breakdowns and Superflex dynasty rankings by Bobby Wilson.',path:'/'}).replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+homeContent+'</main>'));
  const profileFiles=await readdir(profileDir);
  const profileSlugs=[],indexableSlugs=[];
  const skipAliases=new Set(['michael-penix','ben-sinnot','lequint-allen','erick-all']);
@@ -281,7 +249,7 @@ if(publicBuild){
   const canIndex=!skipAliases.has(slug)&&Boolean(analysis||note||graded);
   const gradeCaption=graded?Number(g.grade).toFixed(1)+'/100':'';
   const context=[pos,team&&team!=='FA'?team:'',college, draftYear?draftYear+' draft class':''].filter(Boolean).join(' · ');
-  const title=person+' — '+(Number(draftYear)>=2027?'NFL Draft Scouting':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
+  const title=person+' — '+(futureProspect?draftYear+' NFL Draft Scouting Report & Grade':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
   const description=clipText(analysis||note||([person,context,gradeCaption&&'BBB grade '+gradeCaption,g.comp&&'Pro comp: '+g.comp].filter(Boolean).join('. ')),165);
   const details='<dl class="bbb-seo-details" aria-label="Verified player information">'+
    facts('Position',pos)+facts('NFL team',team&&team!=='FA'?team:'')+
@@ -295,11 +263,12 @@ if(publicBuild){
    traitRows.map(([name,value])=>'<li>'+htmlEscape(name)+': '+htmlEscape(value)+'</li>').join('')+
    '</ul></section>':'';
   const reportBlock=analysis?'<section class="bbb-seo-report"><h2>Scouting report</h2><p>'+htmlEscape(clipText(analysis,1800))+'</p></section>':'';
+  const publishedSections=[['How he wins',g.strengths],['Areas for improvement',g.concerns],['NFL projection',g.projection],['Development plan',g.development_plan],['Pro comparison explanation',g.comp_explanation]].filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<section class="bbb-seo-report"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(v)+'</p></section>').join('');
   const updateBlock=note?'<section class="bbb-seo-update"><h2>Latest player evaluation</h2><p>'+htmlEscape(clipText(note,1150))+'</p></section>':'';
   const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" aria-label="Player scouting overview">'+
    '<div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · PLAYER SCOUTING</div><h1>'+htmlEscape(person)+'</h1>'+
    (context?'<p class="bbb-seo-context">'+htmlEscape(context)+'</p>':'')+
-   details+reportBlock+gradeDetails+updateBlock+
+   details+reportBlock+publishedSections+gradeDetails+updateBlock+
    (!canIndex?'<p>Scouting coverage is being prepared. A full evaluation has not yet been published for this player.</p>':'')+
    '<nav aria-label="Explore more football analysis"><a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
   const seoShell=metaPage(preview,{title,description,path:'/scouting/'+slug,robots:canIndex?'index,follow':'noindex,follow'});
@@ -311,8 +280,9 @@ if(publicBuild){
   if(canIndex&&!skipAliases.has(slug))indexableSlugs.push({slug,modified:p.weekly_update_date||p.breakdown_updated||null});
  }
  routedProfileSlugs=profileSlugs.slice();
- const siteRoutes=landing.map(x=>x[0]).filter(x=>!['terms','privacy','billing'].includes(x));
+ const siteRoutes=landing.map(x=>x[0]).filter(x=>!['terms','privacy','billing','draft'].includes(x));
  const urls=[...siteRoutes.map(x=>({url:canonical+'/'+x,modified:null})),
+  ...draftIndexableRoutes.map(path=>({url:canonical+path,modified:null})),
   ...indexableSlugs.map(x=>({url:canonical+'/scouting/'+x.slug,modified:x.modified}))];
  publicSitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
   urls.map(({url,modified})=>'  <url><loc>'+htmlEscape(url)+'</loc>'+(modified&&/^\d{4}-\d{2}-\d{2}/.test(modified)?'<lastmod>'+htmlEscape(String(modified).slice(0,10))+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
@@ -333,20 +303,23 @@ const scoutingStaticRoutes=[...scoutingGroups.values()].map(slugs=>({
 }));
 let config=JSON.parse(await readFile('.vercel/output/config.json','utf8'));
 config.routes=[
- {src:'/players/?',dest:publicBuild?'/seo/scouting/landing/players.html':'/index.html'},
- {src:'/film/?',dest:publicBuild?'/seo/scouting/landing/film.html':'/index.html'},
- {src:'/draft/?',dest:publicBuild?'/seo/scouting/landing/draft.html':'/index.html'},
+ {src:'/players/?',dest:'/seo/scouting/landing/players.html'},
+ {src:'/film/?',dest:'/seo/scouting/landing/film.html'},
+ {src:'/draft/?',dest:'/seo/scouting/landing/draft.html'},
+ ...draftStaticRoutes,
  {src:'/player/([^/]+)/?',dest:'/scouting/$1',status:308},
  {src:'/scouting/michael-penix/?',dest:'/scouting/michael-penix-jr',status:308},
  {src:'/scouting/ben-sinnot/?',dest:'/scouting/ben-sinnott',status:308},
  {src:'/scouting/lequint-allen/?',dest:'/scouting/lequint-allen-jr',status:308},
  {src:'/scouting/erick-all/?',dest:'/scouting/erick-all-jr',status:308},
- ...(publicBuild?scoutingStaticRoutes:[{src:'/scouting/([^/]+)/?',dest:'/index.html'}]),
+ ...scoutingStaticRoutes,
  // An unrecognized player slug cannot be served as the homepage.
- ...(publicBuild?[{src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'}]:[]),
+ {src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'},
  {src:'/dynasty/?',dest:'/index.html'},
  {src:'/dynasty/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)/?',dest:'/index.html'},
- {src:'/(account|plus|watchlist|stats|terms|privacy|billing)/?',dest:'/index.html'},
+ {src:'/plus/?',dest:'/tools',status:308},
+ {src:'/tools/?',dest:'/index.html'},
+ {src:'/(account|watchlist|stats|terms|privacy|billing)/?',dest:'/index.html'},
  {src:'/rankings/?',dest:'/dynasty/rankings',status:308},
  {src:'/rookies/?',dest:'/dynasty/rookies',status:308},
  {src:'/prospects/?',dest:'/draft',status:308},
@@ -392,18 +365,7 @@ if(!builtEngine.includes('src="/bbb-plus-v1.js"'))qaErrors.push('BBB+ membership
 if(!builtEngine.includes('src="/account-v1-preview.js"')||!builtEngine.includes('src="/account-auth-cleanup.js"'))
  qaErrors.push('BBB account and password-recovery modules missing from dynasty engine');
 const billingJs=await readFile(root+'/bbb-plus-v1.js','utf8');
-if(publicBuild){
- if(!billingJs.includes('openStripePage(d.url,"checkout")')||!billingJs.includes('openStripePage(d.url,"billing")')||
-    !billingJs.includes('browser.location.assign(target.href)'))
-   qaErrors.push('Production Stripe checkout/portal must navigate the outer browser window');
-}else{
- if(!billingJs.includes('PREVIEW_PAYMENT_LOCK')||
-    !billingJs.includes('TEST STRIPE CHECKOUT')||
-    !billingJs.includes('buy.stripe.com/test_')||
-    billingJs.includes("'/functions/v1/bbb-plus-checkout'")||
-    billingJs.includes("'/functions/v1/bbb-plus-portal'"))
-   qaErrors.push('PREVIEW PAYMENT LOCK FAILED: expected sandbox-only checkout');
-}
+if(!billingJs.includes('Free BBB account tools')||!billingJs.includes('OPEN MY TOOLS')||/checkout\.stripe\.com|buy\.stripe\.com|bbb-plus-checkout/.test(billingJs))qaErrors.push('Free account runtime missing or contains checkout');
 const authJs=await readFile(root+'/account-auth-cleanup.js','utf8');
 if(!authJs.includes('/auth/v1/recover')||!authJs.includes('handleAuthCallback'))
  qaErrors.push('Account confirmation/reset callbacks missing');

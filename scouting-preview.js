@@ -210,7 +210,7 @@ function playerCard(p){
  const hasPublishedReport=!!g?.notebook_available||!!String(g?.overview||'').trim();
  const hasScoutingNotes=hasPublishedReport||!!String(p.overall_breakdown||'').trim();
  const badges=(hasScoutingNotes?'<span class="coverageTag">Scouting notes</span>':hasGrade?'<span class="coverageTag">Grade recorded</span>':'')+
-  (g?.notebook_available?'<span class="coverageTag premium">BBB+ Notebook</span>':'')+
+
   (v.length?'<span class="coverageTag filmed">'+v.length+' film video'+(v.length>1?'s':'')+'</span>':'')+
   (!hasGrade&&!hasScoutingNotes&&!v.length?'<span class="coverageEmpty">Evaluation in progress</span>':'');
  return '<a class="bbb-directory-row" href="'+purl(p)+'" aria-label="Open '+name+' scouting profile">'+
@@ -246,7 +246,7 @@ function spotlightPlayers(){
 }
 function home(){
  setTitle("Scouting & Film");
- app.innerHTML="<section class=\"hero\"><div class=\"wrap heroGrid\"><div><div class=\"eyebrow\">THE FILM BEHIND THE PLAYER</div><h1>THE FILM<br>BEHIND <em>THE PLAYER.</em></h1><p class=\"lead\">Scouting reports, verified athletic testing, real NFL production and independent film breakdowns—all in one place. Rankings are still here. Now the football comes first.</p><div class=\"actions\"><a class=\"primary\" href=\"/players\">Explore Player Profiles →</a><a class=\"secondary\" href=\"/film\">Enter the Film Room ↗</a></div></div><div id=\"homeFeature\" class=\"heroPanel\"><div class=\"featureMeta\"><span>NEWEST FILM STUDY</span></div><p>Loading our latest breakdown…</p></div></div></section>\n<div class=\"statsstrip\"><div class=\"wrap statgrid\"><div class=\"micro\"><b id=\"homeProfilesCount\">…</b> player records</div><div class=\"micro\"><b id=\"homeProspectsCount\">…</b> draft prospect records</div><div class=\"micro\"><b id=\"homeFilmsCount\">…</b> film studies</div><div class=\"micro\"><b id=\"homeRankCount\">500</b> dynasty rankings</div></div></div>\n<section class=\"section\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">LATEST ON FILM</div><h2>Fresh scouting spotlights.</h2><p>The players featured in our most recent film breakdowns. Updated automatically when new studies go public.</p></div></div><div class=\"bbb-directory-rows\" id=\"homeSpotlights\"><div class=\"empty\">Loading recent film subjects…</div></div></div></section>\n<section class=\"section line\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">WATCH THE TAPE</div><h2>Newest breakdowns.</h2><p>The latest published film evaluations, from releases and separation to contact balance and decision-making.</p></div></div><div class=\"cards\" id=\"homeFilmCards\"><div class=\"card\">Loading the film library…</div></div><p style=\"margin-top:22px\"><a class=\"sectionlink\" href=\"/film\">Explore all film studies →</a></p></div></section>\n<section class=\"section\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">DYNASTY MARKET</div><h2>Players climbing the board.</h2><p>Biggest recorded seven-day BBB ranking risers. Movement is based on actual rank snapshots.</p></div></div><div class=\"bbb-home-movers\" id=\"homeMovers\"><div class=\"empty\">Loading recent movement…</div></div><p style=\"margin-top:20px\"><a class=\"sectionlink\" href=\"/dynasty/movers\">All market movers →</a></p></div></section>\n<section class=\"section line\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">CONNECTED TO THE EVALUATION</div><h2>One platform. More ways to study.</h2><p>Scouting, the NFL Draft, and Superflex dynasty analysis—without leaving BBB.</p></div></div><div class=\"cards\"><a class=\"card\" href=\"/players\"><span class=\"tag\">01 / NFL PLAYERS</span><h3>Scouting profiles</h3><p>How they win, size and testing, game production and video evaluations.</p><span class=\"arrow\">Open directory →</span></a><a class=\"card\" href=\"/draft\"><span class=\"tag\">02 / DRAFT</span><h3>Prospects and comps</h3><p>Grades, projections and film reports for future NFL talent.</p><span class=\"arrow\">Explore prospects →</span></a><a class=\"card\" href=\"/dynasty/rankings\"><span class=\"tag\">03 / DYNASTY</span><h3>Top 500 and trade tools</h3><p>Superflex rankings, market movement, and dynasty comparisons.</p><span class=\"arrow\">Explore dynasty →</span></a></div></div></section>\n<section class=\"section bbb-community\" aria-label=\"Join Bobby's Big Board community\"><div class=\"wrap bbb-community-inner\"><div><div class=\"eyebrow\">WATCH · DISCUSS · RETURN</div><h2>More football between the videos.</h2><p>Get the latest film breakdowns on YouTube, talk scouting in our Discord, and explore the free player database.</p></div><div class=\"bbb-community-actions\"><a class=\"primary\" href=\"https://www.youtube.com/channel/UCksffvipLdUOO4GGh4Lq_Fg?sub_confirmation=1\" rel=\"noopener noreferrer\" target=\"_blank\">Subscribe on YouTube ↗</a><a class=\"secondary\" href=\"https://discord.gg/J26MZPyu6q\" rel=\"noopener noreferrer\" target=\"_blank\">Join the BBB Discord ↗</a></div></div></section>";
+ app.innerHTML="<section class=\"hero\"><div class=\"wrap heroGrid\"><div><div class=\"eyebrow\">THE FILM BEHIND THE PLAYER</div><h1>THE FILM<br>BEHIND <em>THE PLAYER.</em></h1><p class=\"lead\">Scouting reports, verified athletic testing, real NFL production and independent film breakdowns—all in one place. Free to explore. No subscription required.</p><div class=\"actions\"><a class=\"primary\" href=\"/draft/2027\">Explore the 2027 Draft Board →</a><a class=\"secondary\" href=\"/film\">Enter the Film Room ↗</a><a class=\"secondary\" href=\"/dynasty/rankings\">Dynasty Top 500 →</a></div></div><div id=\"homeFeature\" class=\"heroPanel\"><div class=\"featureMeta\"><span>NEWEST FILM STUDY</span></div><p>Loading our latest breakdown…</p></div></div></section>\n<div class=\"statsstrip\"><div class=\"wrap statgrid\"><div class=\"micro\"><b id=\"homeProfilesCount\">…</b> player records</div><div class=\"micro\"><b id=\"homeProspectsCount\">…</b> draft prospect records</div><div class=\"micro\"><b id=\"homeFilmsCount\">…</b> film studies</div><div class=\"micro\"><b id=\"homeRankCount\">500</b> dynasty rankings</div></div></div>\n<section class=\"section bbb-editorial-draft\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">THE 2027 CLASS</div><h2>Build your draft board.</h2><p>Free film-based grades and scouting reports. Explore the class by position.</p></div><a class=\"sectionlink\" href=\"/draft/2027\">Full big board →</a></div><div class=\"bbb-position-grid\"><a href=\"/draft/2027/qb\"><span>01 / QB</span><strong>Quarterbacks</strong><small>View rankings →</small></a><a href=\"/draft/2027/rb\"><span>02 / RB</span><strong>Running backs</strong><small>View rankings →</small></a><a href=\"/draft/2027/wr\"><span>03 / WR</span><strong>Wide receivers</strong><small>View rankings →</small></a><a href=\"/draft/2027/te\"><span>04 / TE</span><strong>Tight ends</strong><small>View rankings →</small></a></div></div></section>\n<section class=\"section\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">LATEST ON FILM</div><h2>Fresh scouting spotlights.</h2><p>The players featured in our most recent film breakdowns. Updated automatically when new studies go public.</p></div></div><div class=\"bbb-directory-rows\" id=\"homeSpotlights\"><div class=\"empty\">Loading recent film subjects…</div></div></div></section>\n<section class=\"section line\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">WATCH THE TAPE</div><h2>Newest breakdowns.</h2><p>The latest published film evaluations, from releases and separation to contact balance and decision-making.</p></div></div><div class=\"cards\" id=\"homeFilmCards\"><div class=\"card\">Loading the film library…</div></div><p style=\"margin-top:22px\"><a class=\"sectionlink\" href=\"/film\">Explore all film studies →</a></p></div></section>\n<section class=\"section\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">DYNASTY MARKET</div><h2>Players climbing the board.</h2><p>Biggest recorded seven-day BBB ranking risers. Movement is based on actual rank snapshots.</p></div></div><div class=\"bbb-home-movers\" id=\"homeMovers\"><div class=\"empty\">Loading recent movement…</div></div><p style=\"margin-top:20px\"><a class=\"sectionlink\" href=\"/dynasty/movers\">All market movers →</a></p></div></section>\n<section class=\"section line\"><div class=\"wrap\"><div class=\"sectionHead\"><div><div class=\"eyebrow\">CONNECTED TO THE EVALUATION</div><h2>One platform. More ways to study.</h2><p>Scouting, the NFL Draft, and Superflex dynasty analysis—without leaving BBB.</p></div></div><div class=\"cards\"><a class=\"card\" href=\"/players\"><span class=\"tag\">01 / NFL PLAYERS</span><h3>Scouting profiles</h3><p>How they win, size and testing, game production and video evaluations.</p><span class=\"arrow\">Open directory →</span></a><a class=\"card\" href=\"/draft\"><span class=\"tag\">02 / DRAFT</span><h3>Prospects and comps</h3><p>Grades, projections and film reports for future NFL talent.</p><span class=\"arrow\">Explore prospects →</span></a><a class=\"card\" href=\"/dynasty/rankings\"><span class=\"tag\">03 / DYNASTY</span><h3>Top 500 and trade tools</h3><p>Superflex rankings, market movement, and dynasty comparisons.</p><span class=\"arrow\">Explore dynasty →</span></a></div></div></section>\n<section class=\"section bbb-community\" aria-label=\"Join Bobby's Big Board community\"><div class=\"wrap bbb-community-inner\"><div><div class=\"eyebrow\">WATCH · DISCUSS · RETURN</div><h2>More football between the videos.</h2><p>Get the latest film breakdowns on YouTube, talk scouting in our Discord, and explore the free player database.</p></div><div class=\"bbb-community-actions\"><a class=\"primary\" href=\"https://www.youtube.com/channel/UCksffvipLdUOO4GGh4Lq_Fg?sub_confirmation=1\" rel=\"noopener noreferrer\" target=\"_blank\">Subscribe on YouTube ↗</a><a class=\"secondary\" href=\"https://discord.gg/J26MZPyu6q\" rel=\"noopener noreferrer\" target=\"_blank\">Join the BBB Discord ↗</a></div></div></section>";
 }
 function hydrateHome(){
  homepagePending=false;
@@ -273,12 +273,15 @@ function directory(isDraft){
  const firstClass=recordedYears.length?Math.min(...recordedYears):2027;
  const lastClass=Math.max(2028,...recordedYears);
  const classYears=Array.from({length:lastClass-firstClass+1},(_,i)=>lastClass-i);
- const selectedClass=isDraft?new URLSearchParams(location.search).get("class"):null;
+ const routeDraft=isDraft?location.pathname.match(/^\/draft\/(\d{4})(?:\/(qb|rb|wr|te))?\/?$/i):null;
+ const selectedClass=isDraft?(new URLSearchParams(location.search).get("class")||routeDraft?.[1]):null;
+ if(routeDraft?.[2])position=routeDraft[2].toUpperCase();
  draftYearFilter=selectedClass==="ALL"||classYears.includes(Number(selectedClass))&&selectedClass!==null?selectedClass:"2027";
+ if(isDraft)setTitle((draftYearFilter==="ALL"?"NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));
  const prospects=isDraft?D.prospects.map(g=>D.profiles.find(p=>p.player_key===g.player_key)||{player_key:g.player_key,name:g.name,pos:g.pos,team:"",college:""}):D.profiles;
  window.BBB_DIR=prospects.slice();
  app.innerHTML='<section class="section bbb-directory-page"><div class="wrap">'+
- section(isDraft?"PROSPECT SCOUTING":"THE PLAYER DATABASE",isDraft?"NFL Draft prospects.":"Know the player.","Real scouting notes, film breakdowns, college backgrounds and only the grades actually assigned in Bobby’s Big Board.")+
+ section(isDraft?"PROSPECT SCOUTING":"THE PLAYER DATABASE",isDraft?(draftYearFilter==="ALL"?"NFL Draft Big Board":draftYearFilter+" NFL Draft "+(position==="ALL"?"Big Board":position+" Rankings")):"Know the player.","Real scouting notes, film breakdowns, college backgrounds and only the grades actually assigned in Bobby’s Big Board.")+
  (isDraft?'<div class="bbb-draft-class-bar"><div class="bbb-draft-class-heading"><span class="eyebrow">DRAFT CLASS ARCHIVE</span><p>Every class graded by Bobby’s Big Board, from '+esc(firstClass)+' through '+esc(lastClass)+'.</p></div><label class="bbb-draft-class-picker" for="draftClassFilter"><span>DRAFT CLASS</span><select id="draftClassFilter" aria-label="Select NFL Draft class">'+
   classYears.map(year=>'<option value="'+year+'"'+(String(year)===draftYearFilter?' selected':'')+'>'+year+' NFL Draft'+(year===2028&&!D.prospects.some(g=>Number(g.year)===2028)?' · Coming Soon':'')+'</option>').join("")+
   '<option value="ALL"'+(draftYearFilter==="ALL"?' selected':'')+'>All Draft Classes</option></select></label></div>':'')+
@@ -293,16 +296,17 @@ function directory(isDraft){
  q.addEventListener("input",ev=>{filter=ev.target.value.toLowerCase().trim();limit=40;draw()});
  document.getElementById("directorySort").value=window.BBB_SORT;
  document.getElementById("directorySort").addEventListener("change",ev=>{window.BBB_SORT=ev.target.value;limit=40;draw()});
- document.querySelectorAll("[data-pos]").forEach(btn=>btn.addEventListener("click",()=>{position=btn.dataset.pos;limit=40;document.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("active",b===btn));draw()}));
+ document.querySelectorAll("[data-pos]").forEach(btn=>{btn.classList.toggle("active",btn.dataset.pos===position);btn.addEventListener("click",()=>{position=btn.dataset.pos;limit=40;document.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("active",b===btn));if(isDraft&&draftYearFilter!=="ALL"){history.replaceState(history.state,"","/draft/"+draftYearFilter+(position==="ALL"?"":"/"+position.toLowerCase()));setTitle(draftYearFilter+" NFL Draft "+(position==="ALL"?"Big Board":position+" Rankings"));}draw()})});
  if(isDraft){
    document.getElementById("draftClassFilter").addEventListener("change",event=>{
      draftYearFilter=event.target.value;
      limit=40;
      // Keep draft-class selections bookmarkable without a page reload.
      const next=new URL(location.href);
-     if(draftYearFilter==="2027")next.searchParams.delete("class");
-     else next.searchParams.set("class",draftYearFilter);
+     next.pathname=draftYearFilter==="ALL"?"/draft":"/draft/"+draftYearFilter+(position==="ALL"?"":"/"+position.toLowerCase());
+     next.searchParams.delete("class");if(draftYearFilter==="ALL")next.searchParams.set("class","ALL");
      history.replaceState(history.state,"",next.pathname+next.search+next.hash);
+     setTitle((draftYearFilter==="ALL"?"NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));
      draw();
    });
  }
@@ -424,7 +428,7 @@ function dynastyTool(key){
 /* Member features are rendered from the existing BBB app, preserving its
    real Supabase auth/session and BBB+/Sleeper integrations. No mock account UI. */
 function legacyView(key){
- const names={account:"My BBB Account",plus:"BBB+ Membership",watchlist:"My Watchlist",stats:"Fantasy Statistics",terms:"Terms of Service",privacy:"Privacy Policy",billing:"BBB+ Billing Policy"};
+ const names={account:"My BBB Account",plus:"My BBB Tools",watchlist:"My Watchlist",stats:"Fantasy Statistics",terms:"Terms of Service",privacy:"Privacy Policy",billing:"BBB+ Billing Policy"};
  const which=Object.hasOwn(names,key)?key:"account";
  // Supabase email confirmation/password reset can land on the root URL with
  // access_token in the fragment. Give the existing auth handler that fragment,
@@ -440,7 +444,7 @@ function legacyView(key){
  setTitle(names[which]);
  const isLegal=["terms","privacy","billing"].includes(which);
  app.innerHTML='<section class="section bbb-member-section"><div class="wrap">'+
-  (isLegal?'':section("BOBBY’S BIG BOARD",names[which],"Your existing BBB account, membership and connected tools—inside the new website."))+
+  (isLegal?'':section("BOBBY’S BIG BOARD",names[which],"Your free BBB account, watchlist and connected football tools."))+
   '<iframe id="bbbMemberFrame" class="dynastyFrame bbb-member-frame" title="'+esc(names[which])+
   '" src="'+esc(embeddedAuthUrl)+'" loading="eager"></iframe></div></section>';
  if(tokenHash)history.replaceState(history.state,"","/account");
@@ -480,13 +484,17 @@ async function load(){
   // Decide which page the visitor wants BEFORE making network requests.
   // The member iframe and dynasty tools already load their own data.
   let path=decodeURIComponent(location.pathname).replace(/\/+$/,"")||"/";
+  const staticDraft=app.querySelector("[data-bbb-static-draft]");
+  if(/^\/draft\/\d{4}(?:\/(qb|rb|wr|te))?$/.test(path))path="/draft";
   const legacyPaths={"/rankings":"/dynasty/rankings","/rookies":"/dynasty/rookies","/prospects":"/draft","/trade":"/dynasty/trade","/compare":"/dynasty/compare","/movers":"/dynasty/movers","/updates":"/dynasty/updates"};
   const authCallbackHash=path==="/"&&/(?:^#|&)(?:access_token|error|error_description)=/.test(location.hash);
   if(authCallbackHash){history.replaceState(history.state,"","/account"+location.search+location.hash);path="/account"}
   const oldHash=(path==="/"&&/^#(account|plus|watchlist|stats|terms|privacy|billing)$/.test(location.hash))?location.hash.slice(1):"";
   if(oldHash){history.replaceState(history.state,"","/"+oldHash+location.search);path="/"+oldHash}
   if(legacyPaths[path]){history.replaceState(history.state,"",legacyPaths[path]+location.search+location.hash);path=legacyPaths[path]}
-  if(["/account","/plus","/watchlist","/stats","/terms","/privacy","/billing"].includes(path))return legacyView(path.slice(1));
+  if(path==="/plus"){history.replaceState(history.state,"","/tools");path="/tools"}
+  if(path==="/tools")return legacyView("plus");
+  if(["/account","/watchlist","/stats","/terms","/privacy","/billing"].includes(path))return legacyView(path.slice(1));
   if(path==="/dynasty/watchlist")return legacyView("watchlist");
   if(path==="/dynasty/stats")return legacyView("stats");
   if(path==="/") {
@@ -508,7 +516,7 @@ async function load(){
   // Always re-read live prospect grades after navigation, including a previously visited profile.
   const liveProspectRoute=profile||["/","/draft","/players","/film","/dynasty/compare"].includes(path);
   const hasFreshCopy=!liveProspectRoute&&remembered&&Date.now()-remembered.savedAt<PAGE_CACHE_MS;
-  if(!hasFreshCopy&&path!=="/"){
+  if(!hasFreshCopy&&path!=="/"&&!(path==="/draft"&&staticDraft&&staticDraft.dataset.route===location.pathname.replace(/\/$/,""))){
     setTitle(profile?"Player Scouting":path==="/players"?"Players":path==="/draft"?"NFL Draft":path==="/film"?"Film Room":"Player Comparison");
     app.innerHTML='<section class="section"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD</div><div class="bbb-route-loading" role="status">Opening '+esc(profile?"scouting profile":path==="/players"?"player directory":path==="/draft"?"draft board":path==="/film"?"film room":"player comparison")+'…</div></div></section>';
   }
@@ -517,7 +525,7 @@ async function load(){
   const slimRanks="select=player_key,rank";
   const fullRanks="select=player_key,rank,pr,name,pos,team,age,market,gap,tier,view,overview,latest_update,weekly_update_date,injury_status,injury_note";
   const slimProspects="select=player_key,name,pos,year,grade,comp,notebook_available,photo_url,photo_credit";
-  const fullProspects="select=player_key,name,pos,year,grade,comp,traits,overview,notebook_available,photo_url,photo_credit";
+  const fullProspects="select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection,development_plan,comp_explanation,notebook_available,photo_url,photo_credit";
   const videoFields="select=video_id,player_key,title,video_type,content_archetype,privacy_status,published_at";
   const filmFields="select=video_id,player_key,title,description,video_type,editorial_status,published_at,created_at,updated_at";
   const query=(key,table,params)=>({key,table,params});
@@ -592,12 +600,12 @@ D.profiles=D.profiles.filter(p=>!Object.prototype.hasOwnProperty.call(PROFILE_AL
 for(const map of [R,P,A,S])map.clear();
 D.ranks.forEach(x=>R.set(x.player_key,x));D.prospects.forEach(x=>P.set(x.player_key,x));D.athletics.forEach(x=>A.set(x.player_key,x));D.scouting.forEach(x=>S.set(x.player_key,x));
 filmCatalogCache=null;
-if(path==="/players")directory(false);else if(path==="/draft")directory(true);else if(path==="/film")filmRoom();else if(["/account","/plus","/watchlist","/stats","/terms","/privacy","/billing"].includes(path))legacyView(path.slice(1));else if(path==="/dynasty/watchlist")legacyView("watchlist");else if(path==="/dynasty/stats")legacyView("stats");else if(profile){await detail(playerKey)}else if(path==="/dynasty/compare")nativeCompare();else if(path.startsWith("/dynasty"))dynastyTool(path.split("/")[2]||"rankings");else if(path==="/")hydrateHome();else home()
+if(path==="/players")directory(false);else if(path==="/draft"){if(!D.prospects.length&&staticDraft&&app.contains(staticDraft))return;directory(true);}else if(path==="/film")filmRoom();else if(["/account","/plus","/watchlist","/stats","/terms","/privacy","/billing"].includes(path))legacyView(path.slice(1));else if(path==="/dynasty/watchlist")legacyView("watchlist");else if(path==="/dynasty/stats")legacyView("stats");else if(profile){await detail(playerKey)}else if(path==="/dynasty/compare")nativeCompare();else if(path.startsWith("/dynasty"))dynastyTool(path.split("/")[2]||"rankings");else if(path==="/")hydrateHome();else home()
 }
 // Keep internal navigation in this document; full reloads discard the scouting
 // app, re-download styles/scripts, and restart every view.
 function localRoute(path){
-  return path==="/"||path==="/players"||path==="/draft"||path==="/film"||
+  return path==="/"||path==="/players"||path==="/draft"||/^\/draft\/\d{4}(?:\/(qb|rb|wr|te))?\/?$/.test(path)||path==="/film"||path==="/tools"||
     path==="/dynasty"||path.startsWith("/scouting/")||
     /^\/dynasty\/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)\/?$/.test(path)||
     /^\/(account|plus|watchlist|stats|terms|privacy|billing)\/?$/.test(path);
