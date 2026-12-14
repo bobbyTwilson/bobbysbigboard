@@ -208,33 +208,6 @@ window.BBB_PROFILE_V5 = async function(ctx){
   })();
   return advancedPromise;
  };
- const loadOverviewProduction=async()=>{
-  const target=profileRoot.querySelector("#spOverviewProduction");
-  if(!target)return;
-  if(isProspect){
-    target.innerHTML='<div class="sp-muted">NFL production will appear after this player enters the league.</div>';
-    return;
-  }
-  try{
-   const years=await bbbDb("site_player_season_stats","select=season,games,targets,receptions,receiving_yards,receiving_tds,carries,rushing_yards,rushing_tds,completions,attempts,passing_yards,passing_tds&player_key=eq."+encodeURIComponent(p.player_key)+"&order=season.desc&limit=1");
-   const season=years?.[0];
-   if(!season){target.innerHTML='<div class="sp-muted">No recorded NFL season totals yet.</div>';return}
-   const n=key=>Number(season[key]||0);
-   const pct=(top,den)=>den>0?(100*top/den).toFixed(1)+"%":"—";
-   const avg=(top,den)=>den>0?(top/den).toFixed(1):"—";
-   const items=p.pos==="QB"?[
-    ["Pass yards",n("passing_yards")],["Pass TD",n("passing_tds")],["Comp %",pct(n("completions"),n("attempts"))],["Rush yards",n("rushing_yards")]]:
-    p.pos==="RB"?[
-    ["Carries",n("carries")],["Rush yards",n("rushing_yards")],["Yards / carry",avg(n("rushing_yards"),n("carries"))],["Rush TD",n("rushing_tds")]]:
-    [["Receptions",n("receptions")],["Rec yards",n("receiving_yards")],["Yards / catch",avg(n("receiving_yards"),n("receptions"))],["Rec TD",n("receiving_tds")]];
-   const shown=value=>typeof value==="number"?value.toLocaleString("en-US"):value;
-   target.innerHTML='<div class="sp-v7-production-grid">'+items.map(([key,value])=>
-     '<div class="sp-v7-stat"><strong>'+esc(shown(value))+'</strong><span>'+esc(key)+'</span></div>').join("")+'</div>'+
-     '<p class="sp-v7-seasonline">'+esc(String(season.season))+' season · '+esc(String(season.games??"—"))+' games recorded</p>';
-  }catch(error){console.warn("Overview production data unavailable",error);target.innerHTML='<div class="sp-muted">Season production is temporarily unavailable. See Stats & Logs for more detail.</div>'}
- };
- loadOverviewProduction();
-
  const loadPeerComparisons=()=>{
   if(peerPromise)return peerPromise;
   peerPromise=(async()=>{
@@ -274,7 +247,7 @@ window.BBB_PROFILE_V5 = async function(ctx){
   })();
   return peerPromise;
  };
- loadAdvanced();
+ // Advanced statistics load only when their dedicated tab opens.
  const loadStats=async()=>{
   if(loaded)return;loaded=true;
   const mount=profileRoot.querySelector("#spStats"),weeks=profileRoot.querySelector("#spWeeks");
@@ -344,7 +317,7 @@ window.BBB_PROFILE_V5 = async function(ctx){
   }catch(err){console.warn("Season stats unavailable",err);mount.innerHTML='<div class="sp-no-data">NFL season stats could not be loaded right now.</div>'}
  };
  // Deep links and externally edited hashes should resolve to the same accessible panel.
- const syncLocationTab=()=>{const tab=location.hash.replace(/^#/,"");if(validTabs.has(tab))activateTab(tab,false)};
+ const syncLocationTab=()=>{const tab=location.hash.replace(/^#/,"");if(tab==="notebook")activateTab("overview",true);else if(validTabs.has(tab))activateTab(tab,false)};
  // Do not retain stale profile tab handlers after navigating to another player.
  window.BBB_SCOUTING_CLEANUP?.();
  window.addEventListener("hashchange",syncLocationTab);
