@@ -55,19 +55,7 @@ export async function entitlementFor(user: { id: string; email?: string | null }
     }
   }
 
-  const { data: membership, error: memberError } = await admin
-    .from("bbb_plus_memberships")
-    .select("status,plan_interval,founding_member,cancel_at_period_end,current_period_end")
-    .eq("user_id", user.id)
-    .maybeSingle();
-  if (memberError) throw memberError;
-
-  const status = String(membership?.status || "").toLowerCase();
-  const hasAccess = status === "active" || status === "trialing";
-  return {
-    has_access: hasAccess,
-    source: hasAccess ? "membership" : "none",
-    role: hasAccess ? "member" : null,
-    membership: membership || null,
-  };
+  // Free public-site tools still require a verified account for personal data.
+  // Do not grant administrative privileges or fabricate a paid membership.
+  return { has_access: true, source: "free", role: "user", membership: null };
 }
