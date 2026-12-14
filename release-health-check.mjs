@@ -181,7 +181,7 @@ assert(config.routes.some(x=>x.src==='/admin/?'&&x.dest==='/admin.html'),
  'admin deep-link route missing');
 
 // Published scouting copy, photo overrides, and college draft notes.
-contains(scoutingJs,['overview,notebook_available,photo_url',
+contains(scoutingJs,['overview,strengths,concerns,projection,development_plan,comp_explanation,notebook_available,photo_url',
  'const override=P.get(p.player_key)?.photo_url','function portrait('],
  'public scouting client');
 // Regression: the Draft Board must use real grade/publication status, not
@@ -211,7 +211,7 @@ const cards=runInNewContext(
  cardFixture,{timeout:1000}
 );
 for(const name of ['mensah','mestemaker']){
- assert(cards[name].includes('Scouting notes')&&cards[name].includes('BBB+ Notebook')&&
+ assert(cards[name].includes('Scouting notes')&&!cards[name].includes('BBB+ Notebook')&&
  !cards[name].includes('Evaluation in progress'),
  name+' published notebook incorrectly marked as evaluation in progress');
 }
@@ -248,43 +248,17 @@ assert(featuredValues.gradedOnly>0,
  'Newly graded 2027 prospects must count toward featured coverage');
 assert(scoutingJs.includes('value="draft-year">Draft class (newest)'),
  'Players directory lacks a way to surface 2027 draft classes');
-assert(!scoutingJs.includes('overview,strengths,concerns,projection'),
- 'Premium scouting sections must not be fetched from public site_prospects');
-const premiumJs=await get('bbb-plus-film-notebook.js');
-const premiumCss=await get('bbb-plus-film-notebook.css');
+// Published analysis is now free; keep the former source-table permission boundary.
 const profileJs=await get('scouting-profile-v5.js');
 const intelJs=await get('scouting-intelligence-v6.js');
-const commandJs=await get('bbb-plus-command-center.js');
-new Function(premiumJs);
-const testWindow={};
-runInNewContext(premiumJs,{window:testWindow},{timeout:1000});
-const notebookUi=testWindow.BBB_PLUS_FILM_NOTEBOOK;
-assert(typeof notebookUi?.teaser==='function'&&typeof notebookUi?.bind==='function',
- 'Premium notebook interface failed to initialize');
-const testGrade={year:2027,grade:74,notebook_available:true,pos:'QB'};
-const lockedPreview=notebookUi.teaser(testGrade,{player_key:'cj-carr',name:'CJ Carr'});
-assert(lockedPreview.includes('data-profile-tab="notebook"')&&
-       !lockedPreview.includes('Original private scouting note'),
-       'Public Film Notebook teaser unexpectedly contains private scouting text');
-const memberPane=notebookUi.initial({name:'CJ Carr',pos:'QB',draft_year:2027},testGrade);
-assert(memberPane.includes('data-bfn-load')&&!memberPane.includes('bfn-unlocked'),
- 'Protected Film Notebook was rendered before access verification');
-contains(home,['src="/bbb-plus-film-notebook.js"'],'Film Notebook browser runtime');
-contains(profileJs,['data-content="notebook"','BBB_PLUS_FILM_NOTEBOOK?.bind','"notebook"'],'premium profile tab');
-contains(intelJs,['BBB_PLUS_FILM_NOTEBOOK?.teaser(g,p)'],'premium teaser, not unprotected notes');
-contains(premiumJs,['getToken()','/functions/v1/bbb-plus-film-notebook','res.status===403','cache:"no-store"','data?.access?.has_access!==true'],
- 'server-validated premium Film Notebook');
-contains(premiumCss,['.bfn-teaser','.bfn-shell','.bfn-analysis-grid','@media(max-width:700px)'],'Film Notebook responsive design');
-contains(commandJs,['#bbbccFilmIndex','notebook_available=eq.true','target="_top"'],'subscriber notebook library');
-contains(memberJs,['2027 Film Notebook','LIVE · EXPANDING','Film Notebook · full strengths'],'BBB+ film notebook marketing');
-contains(admin,['BBB+ FILM NOTEBOOK · MEMBERS ONLY','FREE ON PLAYER PROFILE'],'one-editor free/premium mapping');
-const notebookEndpoint=await readFile('supabase/functions/bbb-plus-film-notebook/index.ts','utf8');
+contains(scoutingJs,['overview,strengths,concerns,projection,development_plan,comp_explanation,notebook_available,photo_url'],'public published report fields');
+assert(!home.includes('src="/bbb-plus-film-notebook.js"'),'retired Notebook runtime loaded');
+assert(!profileJs.includes('data-content="notebook"')&&!profileJs.includes('BBB_PLUS_FILM_NOTEBOOK?.bind'),'retired Notebook tab loaded');
+assert(!intelJs.includes('BBB_PLUS_FILM_NOTEBOOK?.teaser')&&intelJs.includes('prosCons()+evaluationNotes()'),'published scouting sections must render directly');
+assert(!home.includes('data-nav="plus"'),'paid membership still in public navigation');
+new Function(profileJs);new Function(intelJs);
 const notebookMigration=await readFile('supabase/migrations/20261111171600_bbb_plus_film_notebook_public_boundary.sql','utf8');
-contains(notebookEndpoint,['authenticatedUser(req)','entitlementFor(user)','access.has_access','scouting_published','GET'],
- 'Film Notebook server authorization');
-contains(notebookMigration,['REVOKE SELECT ON TABLE public.prospect_grades','NULL::text AS strengths',
- 'NULL::text AS projection','notebook_available','GRANT SELECT ('],
- 'premium source-data access hardening');
+contains(notebookMigration,['REVOKE SELECT ON TABLE public.prospect_grades','GRANT SELECT ('],'source-data access hardening remains intact');
 new Function(scoutingJs);
 assert(memberJs.includes('FREE IF APPROVED')&&memberJs.includes('not a BBB+ benefit')&&memberJs.includes('commercial API use'),
  'Sleeper must remain a free, permission-dependent feature, not a paid BBB+ entitlement');
@@ -341,6 +315,8 @@ if(!production){
  const links=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
  assert(links.length>=400,'public sitemap lost most player coverage');
  assert(links.length===new Set(links).size,'duplicate URLs in sitemap');
+ for(const route of ['/draft/2027','/draft/2027/qb','/draft/2027/rb'])assert(links.includes('https://bobbysbigboard.com'+route),'missing graded draft position in sitemap: '+route);
+ for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html']){const doc=await get('seo/scouting/landing/'+file);contains(doc,['data-bbb-static-draft','<table>','href="/scouting/','content="index,follow"'],'crawlable draft board '+file)}
  assert(links.includes('https://bobbysbigboard.com/scouting/drew-mestemaker'),
   'graded scouting profile missing from sitemap');
  assert(!/Disallow:\s*\/\s*(?:\n|$)/m.test(robots),
