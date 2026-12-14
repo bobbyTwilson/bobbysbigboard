@@ -264,6 +264,9 @@ const grade={player_key:'fixture',pos:'WR',year:2027,grade:93.5,overview:'Origin
 const escapeHtml=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
 const rendered=overviewWindow.BBB_SCOUTING_V6.overview({p:fixture,g:grade,report:grade.overview,prospects:[grade],esc:escapeHtml});
 contains(rendered,['sp-editorial-grid','Scouting report','Original summary','Original strengths','Original concerns','Original projection','Original development','Original comp explanation','Trait breakdown','Grade breakdown','93.5'],'complete editorial overview');
+contains(rendered,['sp-guide-strength','sp-guide-weakness','sp-guide-projection','sp-guide-development','sp-guide-comparison','Strengths &amp; weaknesses','NFL outlook','sp-guide-score','sp-guide-board'],'premium scouting guide hierarchy');
+const guideCss=await get('scouting-styles.css');
+contains(guideCss,['.sp-guide-overview .sp-guide-main','.sp-guide-overview .sp-guide-strength','.sp-guide-overview .sp-guide-weakness','.sp-guide-overview .sp-guide-projection','@media(max-width:580px)'],'responsive scouting guide styling');
 for(const marker of ['Original strengths','Original concerns','Original projection','Original development','Original comp explanation'])assert(rendered.split(marker).length===2,'duplicated report section: '+marker);
 assert(!rendered.includes('SEASON INTELLIGENCE')&&!rendered.includes('FILM LIBRARY')&&!rendered.includes('PRODUCTION SNAPSHOT'),'overview repeats dedicated tab content');
 const ungraded=overviewWindow.BBB_SCOUTING_V6.overview({p:fixture,report:'Not evaluated',prospects:[],esc:escapeHtml});
