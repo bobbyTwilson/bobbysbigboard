@@ -254,6 +254,12 @@ if(publicBuild){
  const clipText=(v,n=1000)=>{const s=normalize(v);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s};
  const facts=(label,value)=>value!=null&&String(value).trim()!==''?
    '<div class="bbb-seo-fact"><dt>'+htmlEscape(label)+'</dt><dd>'+htmlEscape(value)+'</dd></div>':'';
+ const currentYear=new Date().getUTCFullYear()+1;
+ const draftRows=gradeRows.filter(g=>Number(g.year)===currentYear&&g.grade!=null&&Number.isFinite(Number(g.grade))&&/^[a-z0-9-]+$/.test(g.player_key)).sort((a,b)=>Number(b.grade)-Number(a.grade)||String(a.name).localeCompare(String(b.name)));
+ const draftMarkup='<section class="section"><div class="wrap"><div class="eyebrow">INDEPENDENT FILM SCOUTING · FREE ACCESS</div><h1>'+currentYear+' NFL Draft Big Board</h1><p>Original scouting reports and prospect grades by Bobby Wilson. Rankings reflect recorded evaluations and are not a declaration list.</p><ol>'+draftRows.map(g=>'<li><a href="/scouting/'+htmlEscape(g.player_key)+'">'+htmlEscape(g.name)+'</a> · '+htmlEscape(g.pos)+' · '+htmlEscape(Number(g.grade).toFixed(1))+'</li>').join('')+'</ol></div></section>';
+ const draftDoc=metaPage(preview,{title:currentYear+' NFL Draft Big Board & Scouting Reports | Bobby’s Big Board',description:'Free independent NFL Draft rankings, prospect grades and original scouting reports by Bobby Wilson.',path:'/draft'}).replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+draftMarkup+'</main>');
+ if(!draftRows.length||!draftDoc.includes(draftMarkup))throw new Error('Draft SEO board missing graded players');
+ await writeFile(directory+'/landing/draft.html',draftDoc);
  const profileFiles=await readdir(profileDir);
  const profileSlugs=[],indexableSlugs=[];
  const skipAliases=new Set(['michael-penix','ben-sinnot','lequint-allen','erick-all']);
@@ -281,7 +287,7 @@ if(publicBuild){
   const canIndex=!skipAliases.has(slug)&&Boolean(analysis||note||graded);
   const gradeCaption=graded?Number(g.grade).toFixed(1)+'/100':'';
   const context=[pos,team&&team!=='FA'?team:'',college, draftYear?draftYear+' draft class':''].filter(Boolean).join(' · ');
-  const title=person+' — '+(Number(draftYear)>=2027?'NFL Draft Scouting':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
+  const title=person+' — '+(futureProspect?draftYear+' NFL Draft Scouting Report & Grade':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
   const description=clipText(analysis||note||([person,context,gradeCaption&&'BBB grade '+gradeCaption,g.comp&&'Pro comp: '+g.comp].filter(Boolean).join('. ')),165);
   const details='<dl class="bbb-seo-details" aria-label="Verified player information">'+
    facts('Position',pos)+facts('NFL team',team&&team!=='FA'?team:'')+
