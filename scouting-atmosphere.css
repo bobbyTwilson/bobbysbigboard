@@ -432,3 +432,68 @@ body>header .bbb-mobile-menu-toggle{display:none!important}
 .sp-editorial-overview .sp-v7-card:before{display:none}
 @media(max-width:850px){.sp-editorial-overview .sp-editorial-grid{grid-template-columns:1fr}.sp-editorial-overview .sp-editorial-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-editorial-rank>a{margin-left:0}}
 @media(max-width:580px){.sp-editorial-overview .sp-editorial-metrics{grid-template-columns:1fr}.sp-editorial-overview .sp-editorial-heading{padding:17px 16px 15px}.sp-editorial-overview .sp-editorial-section{padding:15px 16px}.sp-editorial-overview .sp-editorial-section p{font-size:14px}.sp-editorial-overview .sp-editorial-rank{gap:12px;padding:12px}.sp-editorial-rank>div{gap:6px}.sp-editorial-rank strong{font-size:21px}.sp-editorial-rank>a{width:100%}}
+
+/* BBB scouting guide: editorial hierarchy, color-coded football evaluations,
+   restrained field texture, and a dense but readable grading rail. */
+.sp-guide-overview{--guide-edge:#365744;--guide-surface:#10251b;--guide-ink:#edf5ed;--guide-muted:#9bb5a3;--guide-green:#7de2a6;--guide-gold:#e1c181;--guide-amber:#edbc8b;--guide-radius:12px}
+.sp-guide-overview .sp-guide-top{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-bottom:24px}
+.sp-guide-top:has(>.sp-guide-verdict:only-child){grid-template-columns:1fr}
+.sp-guide-overview .sp-guide-card,.sp-guide-overview .sp-guide-board{position:relative;min-width:0;border:1px solid var(--guide-edge);border-radius:var(--guide-radius);background:var(--guide-surface);overflow:hidden}
+.sp-guide-overview .sp-guide-verdict{padding:24px 26px;background:linear-gradient(112deg,#1a3928 0%,#10271c 70%);border-left:3px solid #78c993}
+.sp-guide-verdict-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin:0 0 12px}
+.sp-guide-kicker{display:block;font-size:10px;letter-spacing:.13em;font-weight:800;color:var(--guide-muted);line-height:1.4}
+.sp-guide-verdict .sp-guide-kicker{color:var(--guide-green)}
+.sp-guide-verdict h2{margin:4px 0 0!important;font-size:clamp(25px,2.25vw,34px)!important;letter-spacing:-.04em!important;line-height:1.12!important;color:var(--guide-ink)}
+.sp-guide-author{color:#a0c0aa;font-size:10px;letter-spacing:.055em;font-weight:750;padding-top:3px}
+.sp-guide-summary,.sp-guide-card p{color:#dce8df;font-size:14px;line-height:1.72;white-space:pre-line;overflow-wrap:anywhere;margin:0}
+.sp-guide-verdict .sp-guide-summary{font-size:15px;line-height:1.75;max-width:79ch}
+.sp-guide-update{margin-top:15px;padding-top:14px;border-top:1px solid #365745}
+.sp-guide-update h3{font-size:13px;margin:0 0 5px;color:#bce2c7}
+.sp-guide-overview .sp-guide-board{padding:20px;background:linear-gradient(135deg,#163923,#0d2117);display:flex;flex-direction:column;justify-content:center}
+.sp-guide-board>.sp-guide-kicker{color:var(--guide-green);margin-bottom:13px}
+.sp-guide-overview .sp-guide-board .sp-editorial-rank{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0;margin:0;border:0;background:transparent;align-items:stretch}
+.sp-guide-overview .sp-guide-board .sp-editorial-rank>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:2px 0 8px}
+.sp-guide-overview .sp-guide-board .sp-editorial-rank>div+div{padding-left:16px;border-left:1px solid #3b5b46}
+.sp-guide-board .sp-editorial-rank strong{font-size:clamp(30px,3vw,43px);line-height:1;letter-spacing:-.06em;color:#d9f0c7}
+.sp-guide-board .sp-editorial-rank small{font-size:11px}
+.sp-guide-overview .sp-guide-board .sp-editorial-rank>a{grid-column:1/-1;margin:0;padding:11px 0 0;border-top:1px solid #365745;color:#a5e5b8}
+.sp-guide-overview .sp-guide-main{grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);gap:20px;align-items:start}
+.sp-guide-main:has(>.sp-guide-editorial:empty){grid-template-columns:1fr}
+.sp-guide-editorial:empty,.sp-guide-main:has(>.sp-guide-editorial:empty):has(>.sp-guide-metrics:empty){display:none}
+.sp-guide-main:has(>.sp-guide-editorial:empty) .sp-guide-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sp-guide-editorial{display:grid;gap:25px;min-width:0}
+.sp-guide-block{min-width:0}
+.sp-guide-sectionhead{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px}
+.sp-guide-sectionhead h2{font-size:22px!important;line-height:1.18!important;letter-spacing:-.035em!important;color:var(--guide-ink);margin:4px 0 0!important}
+.sp-guide-section-meta{font-size:11px;color:var(--guide-muted)}
+.sp-guide-duo,.sp-guide-outlook-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
+.sp-guide-duo:has(>.sp-guide-card:only-child),.sp-guide-outlook-grid:has(>.sp-guide-card:only-child){grid-template-columns:1fr}
+.sp-guide-overview .sp-guide-duo .sp-guide-card,.sp-guide-overview .sp-guide-outlook-grid .sp-guide-card{padding:19px 20px 22px}
+.sp-guide-overview .sp-guide-strength{border-color:#427d57;border-top:3px solid #71c791;background:linear-gradient(145deg,#1a3b28,#13291e)}
+.sp-guide-overview .sp-guide-weakness{border-color:#766148;border-top:3px solid #d6a66e;background:linear-gradient(145deg,#332b21,#1c241b)}
+.sp-guide-label{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.sp-guide-icon{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:8px;background:#263c2f;border:1px solid #4b6952;font-size:22px;font-weight:750;color:#b3e1be;line-height:1}
+.sp-guide-strength .sp-guide-icon{background:#224f32;border-color:#4a8e5e;color:#9ef0b7}
+.sp-guide-strength .sp-guide-kicker{color:#9cdda9}
+.sp-guide-weakness .sp-guide-icon{background:#59432c;border-color:#956b45;color:#ffd4a4}
+.sp-guide-weakness .sp-guide-kicker{color:#edc298}
+.sp-guide-label h3{margin:3px 0 0!important;font-size:16px!important;line-height:1.25!important;letter-spacing:-.025em;color:#edf4eb}
+.sp-guide-card p{font-size:14px;line-height:1.73}
+.sp-guide-overview .sp-guide-projection{grid-column:1/-1;background:linear-gradient(110deg,#26372a,#182a20);border-color:#6d7450;border-left:3px solid var(--guide-gold)}
+.sp-guide-projection .sp-guide-icon,.sp-guide-comparison .sp-guide-icon{color:#f1d4a0;background:#393b28;border-color:#706545}
+.sp-guide-projection .sp-guide-kicker,.sp-guide-comparison .sp-guide-kicker{color:var(--guide-gold)}
+.sp-guide-overview .sp-guide-comparison{border-color:#626748}
+.sp-guide-comp-name{font-size:23px;font-weight:850;letter-spacing:-.035em;color:#eddbad;line-height:1.1;margin:3px 0 12px}
+.sp-guide-overview .sp-guide-metrics{gap:15px}
+.sp-guide-overview .sp-guide-metrics .sp-v7-card{padding:20px;background:linear-gradient(155deg,#183327,#0e2118);border-color:#3b5b46}
+.sp-guide-metrics .sp-guide-sectionhead{margin-bottom:13px;align-items:center}
+.sp-guide-metrics .sp-guide-sectionhead h2{font-size:19px!important}
+.sp-guide-metrics .sp-v7-radar-plot{max-width:340px}
+.sp-guide-score{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:78px;padding:8px 12px;background:#2d4228;border:1px solid #78854c;border-radius:8px;color:#e5edb4}
+.sp-guide-score strong{font-size:28px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.sp-guide-score span{font-size:9px;letter-spacing:.1em;font-weight:750}
+.sp-guide-metrics .sp-v7-bar-track{height:6px}
+.sp-guide-metrics .sp-v7-grade-row{margin-bottom:12px}
+@media(max-width:1050px){.sp-guide-overview .sp-guide-main{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.sp-guide-duo,.sp-guide-outlook-grid{grid-template-columns:1fr}.sp-guide-overview .sp-guide-top{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+@media(max-width:800px){.sp-guide-overview .sp-guide-top,.sp-guide-overview .sp-guide-main{grid-template-columns:1fr}.sp-guide-duo,.sp-guide-outlook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-guide-overview .sp-guide-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-guide-overview .sp-guide-board .sp-editorial-rank>a{width:auto}}
+@media(max-width:580px){.sp-guide-overview .sp-guide-top{gap:12px;margin-bottom:20px}.sp-guide-overview .sp-guide-verdict,.sp-guide-overview .sp-guide-board{padding:17px}.sp-guide-overview .sp-guide-main{gap:18px}.sp-guide-duo,.sp-guide-outlook-grid,.sp-guide-overview .sp-guide-metrics,.sp-guide-main:has(>.sp-guide-editorial:empty) .sp-guide-metrics{grid-template-columns:1fr}.sp-guide-overview .sp-guide-duo .sp-guide-card,.sp-guide-overview .sp-guide-outlook-grid .sp-guide-card,.sp-guide-overview .sp-guide-metrics .sp-v7-card{padding:16px}.sp-guide-sectionhead h2{font-size:20px!important}}
