@@ -242,54 +242,35 @@
     '</div>').join('')+'</div>';
   }
 
-  function membershipHtml(access){
-    if(access?.source==='admin'){
-      return '<div class="bbbcc-membership">'+
-        '<div class="bbbcc-membership-top"><div><span>BBB+ Membership</span><strong>Member controls preview</strong></div><strong>★</strong></div>'+
-        '<p>Paid members see this control here. It opens Stripe billing where they can update payment details, cancel, or resume a scheduled cancellation.</p>'+
-        '<button type="button" class="bbbcc-action" data-bbbcc-billing-preview>MANAGE MEMBERSHIP</button>'+
-      '</div>';
-    }
-    if(access?.source!=='membership'||!access?.membership)return '';
-    const m=access.membership;
-    const ending=!!m.cancel_at_period_end;
-    const end=m.current_period_end?new Date(m.current_period_end):null;
-    const endLabel=end&&!Number.isNaN(end.getTime())?end.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'the end of your billing period';
-    const plan=String(m.plan_interval||'').toLowerCase()==='year'?'Yearly':'Monthly';
-    return '<div class="bbbcc-membership '+(ending?'cancel':'')+'">'+
-      '<div class="bbbcc-membership-top"><div><span>BBB+ Membership</span><strong>'+(ending?'Cancellation scheduled':plan+' plan active')+'</strong></div><strong>★</strong></div>'+
-      '<p>'+(ending?'Your premium access stays active through '+esc(endLabel)+'. You can resume from billing settings before then.':plan+' billing is active. You can update your payment method or cancel anytime through secure billing settings.')+'</p>'+
-      '<button type="button" class="bbbcc-action" data-bbbcc-billing>'+(ending?'MANAGE / RESUME MEMBERSHIP':'MANAGE / CANCEL MEMBERSHIP')+'</button>'+
-    '</div>';
-  }
+  function membershipHtml(){return '';}
 
   function toolsHtml(access){
     return '<div class="bbbcc-tools">'+
-      '<a class="bbbcc-tool" href="#trade"><span>TRADE LAB</span><strong>Build the deal. Then go deeper.</strong><small>Package concentration, BBB vs market and premium trade reads.</small></a>'+
-      '<a class="bbbcc-tool" href="#watchlist"><span>PLAYER ALERTS</span><strong>Manage the players you track.</strong><small>Rank, market, injury and BBB update controls live in My Players.</small></a>'+
-      '<a class="bbbcc-tool" href="#rankings"><span>VALUE HISTORY+</span><strong>Open any player from the Top 500.</strong><small>Premium historical rank, market gap and exact value snapshots live on player profiles.</small></a>'+
+      '<a class="bbbcc-tool" href="/dynasty/trade" target="_top"><span>TRADE LAB</span><strong>Build the deal. Then go deeper.</strong><small>Package concentration, BBB vs market and advanced trade reads.</small></a>'+
+      '<a class="bbbcc-tool" href="/watchlist" target="_top"><span>PLAYER ALERTS</span><strong>Manage the players you track.</strong><small>Rank, market, injury and BBB update controls live in My Players.</small></a>'+
+      '<a class="bbbcc-tool" href="/dynasty/rankings" target="_top"><span>VALUE HISTORY+</span><strong>Open any player from the Top 500.</strong><small>Historical rank, market gap and exact value snapshots live on player profiles.</small></a>'+
     '</div>'+membershipHtml(access);
   }
 
   function contentHtml(){
     const p=dashboard?.players||[];
     const access=dashboard?.access||{};
-    const badge=access.source==='admin'?'OWNER PREVIEW':(access.membership?.founding_member?'FOUNDING MEMBER':'BBB+ MEMBER');
+    const badge='FREE ACCOUNT';
     const watched=p.length;
     return '<div class="bbbcc">'+
       '<section class="bbbcc-hero"><div class="shell bbbcc-hero-inner">'+
-        '<div class="bbbcc-topline"><div class="bbbcc-kicker">BBB+ COMMAND CENTER</div><div class="bbbcc-member"><strong>★ '+badge+'</strong><span>Premium data live</span></div></div>'+
-        '<div class="bbbcc-hero-grid"><div><h1 class="bbbcc-title">THIS IS<br><span>YOUR BOARD.</span></h1><p class="bbbcc-sub">No filler. Your players, Bobby’s current values, the market gap, and the movement that actually matters — in one place.</p><div class="bbbcc-nav"><a class="bbbcc-action primary" href="#watchlist">MANAGE MY PLAYERS</a><a class="bbbcc-action" href="#trade">OPEN TRADE LAB</a><a class="bbbcc-action" href="#rankings">TOP 500</a>'+(access.source==='membership'?'<button type="button" class="bbbcc-action" data-bbbcc-billing>MANAGE MEMBERSHIP</button>':access.source==='admin'?'<button type="button" class="bbbcc-action" data-bbbcc-billing-preview>MANAGE MEMBERSHIP</button>':'')+'</div></div>'+
+        '<div class="bbbcc-topline"><div class="bbbcc-kicker">MY BBB COMMAND CENTER</div><div class="bbbcc-member"><strong>★ '+badge+'</strong><span>Free account tools</span></div></div>'+
+        '<div class="bbbcc-hero-grid"><div><h1 class="bbbcc-title">THIS IS<br><span>YOUR BOARD.</span></h1><p class="bbbcc-sub">No filler. Your players, Bobby’s current values, the market gap, and the movement that actually matters — in one place.</p><div class="bbbcc-nav"><a class="bbbcc-action primary" href="/watchlist" target="_top">MANAGE MY PLAYERS</a><a class="bbbcc-action" href="/dynasty/trade" target="_top">OPEN TRADE LAB</a><a class="bbbcc-action" href="/dynasty/rankings" target="_top">TOP 500</a>'+''+'</div></div>'+
         pulseHtml()+
         '</div></div></section>'+
       '<div class="shell bbbcc-main">'+
-        '<section class="bbbcc-film-section" aria-label="BBB+ Film Notebook library"><div class="bbbcc-section-head"><div><h2>Film Notebook library <span style="color:#f0c75e">✦</span></h2><p>Original player-by-player scouting behind the 2027 Draft Guide. More reports appear here as Bobby grades film.</p></div><div class="bbbcc-section-meta">BBB+ ORIGINAL ANALYSIS</div></div><div class="bbbcc-film-index" id="bbbccFilmIndex" aria-live="polite">Loading published notebooks…</div></section>'+
+        '<section class="bbbcc-film-section" aria-label="Published scouting reports"><div class="bbbcc-section-head"><div><h2>Scouting report library <span style="color:#f0c75e">✦</span></h2><p>Original player-by-player scouting behind the 2027 Draft Guide. More reports appear here as Bobby grades film.</p></div><div class="bbbcc-section-meta">BBB ORIGINAL ANALYSIS</div></div><div class="bbbcc-film-index" id="bbbccFilmIndex" aria-live="polite">Loading published reports…</div></section>'+
 
         '<div class="bbbcc-section-head"><div><h2>Your players</h2><p>Live BBB rank, market position, current note and a 30-day value trace.</p></div><div class="bbbcc-section-meta">'+esc(watched)+' ON YOUR BOARD</div></div>'+
-        (p.length?'<div class="bbbcc-player-grid">'+p.map(playerCard).join('')+'</div>':'<div class="bbbcc-empty"><strong>Your command center needs players.</strong><p>Star players anywhere on Bobby’s Big Board and they’ll appear here with premium value history and live movement context.</p><a class="bbbcc-action primary" href="#rankings">ADD PLAYERS FROM THE TOP 500</a></div>')+
+        (p.length?'<div class="bbbcc-player-grid">'+p.map(playerCard).join('')+'</div>':'<div class="bbbcc-empty"><strong>Your command center needs players.</strong><p>Star players anywhere on Bobby’s Big Board and they’ll appear here with value history and live movement context.</p><a class="bbbcc-action primary" href="/dynasty/rankings" target="_top">ADD PLAYERS FROM THE TOP 500</a></div>')+
         '<div class="bbbcc-lower">'+
           '<section class="bbbcc-panel"><div class="bbbcc-panel-head"><h3>Where BBB is ahead of the market</h3><span>Top live gaps</span></div>'+edgesHtml()+'</section>'+
-          '<aside class="bbbcc-panel"><div class="bbbcc-panel-head"><h3>BBB+ tools</h3><span>Live now</span></div>'+toolsHtml(access)+'</aside>'+
+          '<aside class="bbbcc-panel"><div class="bbbcc-panel-head"><h3>BBB tools</h3><span>Live now</span></div>'+toolsHtml(access)+'</aside>'+
         '</div>'+
       '</div>'+
     '</div>';
@@ -303,17 +284,17 @@
       if(!r.ok)throw Error('Unavailable');
       const items=await r.json();if(!mount.isConnected)return;
       mount.innerHTML=Array.isArray(items)&&items.length?items.map(p=>
-       '<a class="bbbcc-film-card" href="/scouting/'+encodeURIComponent(p.player_key)+'#notebook" target="_top">'+
+       '<a class="bbbcc-film-card" href="/scouting/'+encodeURIComponent(p.player_key)+'#overview" target="_top">'+
        '<span class="bbbcc-film-class">'+esc(p.year)+' DRAFT · '+esc(p.pos)+'</span>'+
        '<strong>'+esc(p.name)+'</strong><small>BBB '+(p.grade==null?'Unrated':Number(p.grade).toFixed(1))+' · '+esc(p.comp||'Original Film Report')+'</small>'+
-       '<span class="bbbcc-film-cta">READ COMPLETE NOTEBOOK →</span></a>').join(''):
-       '<div class="bbbcc-empty">New film notebooks are being prepared. Check the public draft board while Bobby reviews the next prospects.</div>';
+       '<span class="bbbcc-film-cta">READ SCOUTING REPORT →</span></a>').join(''):
+       '<div class="bbbcc-empty">New scouting reports are being prepared. Check the public draft board while Bobby reviews the next prospects.</div>';
     }catch{if(mount.isConnected)mount.innerHTML='<a href="/draft" target="_top" class="bbbcc-action">BROWSE THE DRAFT BOARD →</a>'}
   }
   function renderLoading(){
     const v=view();if(!v)return;
     v.classList.add('bbbcc-active');
-    v.innerHTML='<div class="bbbcc-loading">Opening your BBB+ Command Center…</div>';
+    v.innerHTML='<div class="bbbcc-loading">Opening your BBB Command Center…</div>';
   }
 
   function render(){
@@ -392,7 +373,7 @@
       const v=view();
       if(v){
         v.classList.add('bbbcc-active');
-        v.innerHTML='<div class="shell" style="padding:60px 0"><div class="bbbcc-empty"><strong>Command Center is temporarily unavailable.</strong><p>The rest of BBB+ is still available. Refresh in a moment or jump straight into Trade Lab.</p><a class="bbbcc-action primary" href="#trade">OPEN TRADE LAB</a></div></div>';
+        v.innerHTML='<div class="shell" style="padding:60px 0"><div class="bbbcc-empty"><strong>Command Center is temporarily unavailable.</strong><p>The rest of BBB is still available. Refresh in a moment or jump straight into Trade Lab.</p><a class="bbbcc-action primary" href="/dynasty/trade" target="_top">OPEN TRADE LAB</a></div></div>';
       }
     }finally{loading=false}
   }
