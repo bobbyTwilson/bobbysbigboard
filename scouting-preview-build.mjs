@@ -131,7 +131,7 @@ for(const [i,file] of styleSources.entries()){
 if(!preview.includes('<script defer src="/scouting-profile-v5.js"></script>'))
  throw new Error('Scouting profile module tag missing; cannot insert Film Notebook runtime');
 preview=preview.replace('<script defer src="/scouting-profile-v5.js"></script>',
-  '<script defer src="/bbb-plus-film-notebook.js"></script><script defer src="/scouting-profile-v5.js"></script>');
+  '<script defer src="/scouting-profile-v5.js"></script>');
 preview=preview.replace('</head>',
   '<link rel="preconnect" href="https://twbduhmibbotregdxlla.supabase.co" crossorigin>'+
   '<link rel="dns-prefetch" href="//i.ytimg.com">'+
@@ -240,7 +240,7 @@ if(publicBuild){
  }
  const [profileRows,gradeRows,rankingRows]=await Promise.all([
   publicRows('site_profiles','select=player_key,name,pos,team,college,draft_year,overall_breakdown,latest_weekly_update,weekly_update_date,breakdown_updated&limit=1000'),
-  publicRows('site_prospects','select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection&limit=600'),
+  publicRows('site_prospects','select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection,development_plan,comp_explanation&limit=600'),
   publicRows('site_dynasty','select=player_key,name,pos,team,rank,pr,overview,latest_update,weekly_update_date&limit=600')
  ]);
  const byProfile=new Map(profileRows.map(row=>[row.player_key,row]));
@@ -301,11 +301,12 @@ if(publicBuild){
    traitRows.map(([name,value])=>'<li>'+htmlEscape(name)+': '+htmlEscape(value)+'</li>').join('')+
    '</ul></section>':'';
   const reportBlock=analysis?'<section class="bbb-seo-report"><h2>Scouting report</h2><p>'+htmlEscape(clipText(analysis,1800))+'</p></section>':'';
+  const publishedSections=[['How he wins',g.strengths],['Areas for improvement',g.concerns],['NFL projection',g.projection],['Development plan',g.development_plan],['Pro comparison explanation',g.comp_explanation]].filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<section class="bbb-seo-report"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(v)+'</p></section>').join('');
   const updateBlock=note?'<section class="bbb-seo-update"><h2>Latest player evaluation</h2><p>'+htmlEscape(clipText(note,1150))+'</p></section>':'';
   const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" aria-label="Player scouting overview">'+
    '<div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · PLAYER SCOUTING</div><h1>'+htmlEscape(person)+'</h1>'+
    (context?'<p class="bbb-seo-context">'+htmlEscape(context)+'</p>':'')+
-   details+reportBlock+gradeDetails+updateBlock+
+   details+reportBlock+publishedSections+gradeDetails+updateBlock+
    (!canIndex?'<p>Scouting coverage is being prepared. A full evaluation has not yet been published for this player.</p>':'')+
    '<nav aria-label="Explore more football analysis"><a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
   const seoShell=metaPage(preview,{title,description,path:'/scouting/'+slug,robots:canIndex?'index,follow':'noindex,follow'});
@@ -352,7 +353,8 @@ config.routes=[
  ...(publicBuild?[{src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'}]:[]),
  {src:'/dynasty/?',dest:'/index.html'},
  {src:'/dynasty/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)/?',dest:'/index.html'},
- {src:'/(account|plus|watchlist|stats|terms|privacy|billing)/?',dest:'/index.html'},
+ {src:'/plus/?',dest:'/draft',status:308},
+ {src:'/(account|watchlist|stats|terms|privacy|billing)/?',dest:'/index.html'},
  {src:'/rankings/?',dest:'/dynasty/rankings',status:308},
  {src:'/rookies/?',dest:'/dynasty/rookies',status:308},
  {src:'/prospects/?',dest:'/draft',status:308},
