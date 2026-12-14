@@ -260,8 +260,8 @@ new Function(profileJs);new Function(intelJs);
 const notebookMigration=await readFile('supabase/migrations/20261111171600_bbb_plus_film_notebook_public_boundary.sql','utf8');
 contains(notebookMigration,['REVOKE SELECT ON TABLE public.prospect_grades','GRANT SELECT ('],'source-data access hardening remains intact');
 new Function(scoutingJs);
-assert(memberJs.includes('FREE IF APPROVED')&&memberJs.includes('not a BBB+ benefit')&&memberJs.includes('commercial API use'),
- 'Sleeper must remain a free, permission-dependent feature, not a paid BBB+ entitlement');
+assert(memberJs.includes('Free BBB account tools')&&memberJs.includes('OPEN MY TOOLS'),'free account tools missing');
+assert(!/checkout\.stripe\.com|buy\.stripe\.com|bbb-plus-checkout/.test(memberJs),'paid checkout remains reachable from the account module');
 const sleeperAccountJs=await get('account-v1-preview.js');
 assert(sleeperAccountJs.includes('no BBB+ required')&&sleeperAccountJs.includes('bbbSleeperPreviewOnly()'),
  'Sleeper linking must remain free and gated to preview pending third-party authorization');
@@ -297,18 +297,14 @@ const assembled=filmWindow.BBB_FILM_ROOM.catalog(approvedStudies,[],filmPlayers,
 assert(assembled.length===2&&assembled[0].video_id==='GIiKIRsH6fA'&&assembled[1].video_id==='IEYPHL7pYFE'&&assembled.every(x=>x.category==='nfl'),
  'approved C.J. Stroud and Caleb Douglas breakdowns must display even before YouTube sync');
 
-// No live subscription requests must be reachable from a preview checkout.
+// Preview remains non-indexable and both environments ship the same free account runtime.
 if(!production){
- contains(memberJs,['PREVIEW_PAYMENT_LOCK','TEST STRIPE CHECKOUT'],
-  'safe preview membership');
- assert(!memberJs.includes("'/functions/v1/bbb-plus-checkout'"),
-  'live Checkout path exists in preview membership JS');
  assert(/Disallow:\s*\//i.test(robots),'preview robots crawl prevention missing');
+ for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html']){
+  const doc=await get('seo/scouting/landing/'+file);
+  contains(doc,['data-bbb-static-draft','<table>','href="/scouting/','content="noindex,nofollow"'],'preview draft board '+file);
+ }
 }else{
- // Production is allowed to open a live billing endpoint, but must never be
- // shipped with a TEST Stripe checkout button or preview-only billing stub.
- assert(!memberJs.includes('PREVIEW_PAYMENT_LOCK'),
-  'preview payment stub leaked into production');
  const contentJs=await get('admin-content-v1.js');
  contains(contentJs,['contentYoutubeFreshness','PERFORMANCE DATA NEEDS REFRESH','daysOld>7'],'creator analytics freshness warning');
  const sitemap=await get('sitemap.xml');
@@ -352,4 +348,4 @@ if(!production){
   'nonexistent scouting URLs would return an indexable 200');
 }
 await access(root+'/admin-film-v1.js');
-console.log('BBB release audit passed: admin editing and publishing, private access markers, client scripts, '+(production?'canonical/indexing and HTTP 404 routes':'preview-only payment lock')+'.');
+console.log('BBB release audit passed: admin editing and publishing, private access markers, client scripts, '+(production?'canonical/indexing and HTTP 404 routes':'preview noindex and free tools')+'.');
