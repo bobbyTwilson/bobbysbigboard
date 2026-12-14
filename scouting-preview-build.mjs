@@ -366,7 +366,7 @@ config.routes=[
  {src:'/players/?',dest:publicBuild?'/seo/scouting/landing/players.html':'/index.html'},
  {src:'/film/?',dest:publicBuild?'/seo/scouting/landing/film.html':'/index.html'},
  {src:'/draft/?',dest:publicBuild?'/seo/scouting/landing/draft.html':'/index.html'},
- ...(publicBuild?draftStaticRoutes:[{src:'/draft/\\d{4}(?:/(qb|rb|wr|te))?/?
+ ...(publicBuild?draftStaticRoutes:[{src:'/draft/[0-9]{4}(?:/(qb|rb|wr|te))?/?$',dest:'/index.html'}]),
  {src:'/player/([^/]+)/?',dest:'/scouting/$1',status:308},
  {src:'/scouting/michael-penix/?',dest:'/scouting/michael-penix-jr',status:308},
  {src:'/scouting/ben-sinnot/?',dest:'/scouting/ben-sinnott',status:308},
