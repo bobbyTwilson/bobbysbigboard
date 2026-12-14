@@ -93,93 +93,21 @@ window.BBB_SCOUTING_V6 = {
       (canCompare?'<polygon class="sp-radar-peer" points="'+polygon(medians,n)+'"/>':'')+
       '<polygon class="sp-radar-player" points="'+polygon(radarTraits.map(x=>x.pct),n)+'"/>'+dots+labels+'</svg></div>';
   };
-  const ordered=all.slice().sort((a,b)=>b.pct-a.pct||a.name.localeCompare(b.name));
-  const strongest=ordered.slice(0,4);
-  const lowest=ordered.slice(-3).reverse();
-  // A written scouting report takes priority; only approved notes are public.
-  // Otherwise frame the existing grades as provisional strengths and questions.
-  const prosCons=()=>{
-    if(g?.grade==null||!Number.isFinite(Number(g.grade)))return "";
-    const approved=s?.editorial_status==="approved";
-    const notes=x=>Array.isArray(x)?x.filter(v=>typeof v==="string"&&v.trim()).map(v=>v.trim().slice(0,400)).slice(0,6):[];
-    const manualLines=t=>String(t||'').split(/\r?\n/).map(x=>x.replace(/^\s*[-•]\s*/,'').trim()).filter(Boolean).slice(0,8);
-    const editorialPros=manualLines(g?.strengths).length?manualLines(g.strengths):(approved?notes(s.strengths):[]);
-    const editorialCons=manualLines(g?.concerns).length?manualLines(g.concerns):(approved?notes(s.development_areas):[]);
-    const angles={
-      speed:["offers a credible vertical-speed dimension to his projection","leaves the true vertical-speed ceiling to confirm on film"],
-      acceleration:["adds first-step burst to his overall skill set","makes the initial burst an area for more film study"],
-      agility:["supports creating space within a tight window","raises questions about his quickness in tight quarters"],
-      deceleration:["supports stop-start movement and sharper cuts","leaves stop-start movement worth another look"],
-      "change of direction":["supports lateral movement and redirecting against leverage","makes change of direction a development focus"],
-      releases:["supports beating coverage at the line of scrimmage","raises questions about consistently escaping press coverage"],
-      catching:["supports his hands and target-finishing projection","makes catch consistency a relative question"],
-      "catch in traffic":["supports finishing targets through contact","makes contested-catch consistency worth watching"],
-      "short routes":["supports separation underneath","makes underneath route precision a question"],
-      "medium routes":["supports intermediate route work","makes intermediate route execution worth refining"],
-      "deep routes":["supports a downfield route tree","leaves deep-route development to monitor"],
-      "double moves":["adds deception to his route repertoire","leaves route deception as an area to polish"],
-      "run after catch":["supports the potential to create extra yards in space","makes independent creation after the catch a development focus"],
-      vision:["supports finding and setting up rushing lanes","leaves rushing-lane recognition as an area to evaluate"],
-      "contact balance":["supports finishing through contact","leaves power through contact a comparative question"],
-      "pass protection":["supports earning snaps on passing downs","raises questions about early passing-down reliability"],
-      "ball security":["supports dependable ball handling","makes ball security worth watching closely"],
-      "route running":["supports his receiving-role projection","makes route detail an area to develop"],
-      blocking:["supports an every-down tight end profile","makes blocking a developmental question"],
-      physicality:["supports a strong contact-oriented profile","grades below his more promising traits"],
-      "arm talent":["supports his overall passing-tools projection","makes arm talent a question relative to his other tools"],
-      "deep accuracy":["supports throwing accurately downfield","leaves vertical ball placement worth further study"],
-      "short accuracy":["supports operating the quick passing game","makes short-area placement a concern to monitor"],
-      "intermediate accuracy":["supports challenging intermediate coverages","makes intermediate-ball placement worth developing"],
-      "pre-snap processing":["supports reading looks before the snap","leaves pre-snap identification to refine"],
-      "post-snap processing":["supports adjusting decisions after the snap","makes post-snap recognition a relative question"],
-      "anticipation / timing":["supports the timing and rhythm of his throws","leaves throwing with anticipation to develop"],
-      "decision making / ball security":["supports safe decision-making in structure","makes ball-security decisions worth additional review"],
-      "pocket presence":["supports maneuvering within the pocket","leaves his pocket movement under pressure to improve"],
-      "play extension":["provides upside outside the designed structure","makes improvisation less central to the projection"],
-      "rushing upside":["adds another dimension to the quarterback profile","leaves the designed-run dimension as a comparative limitation"]
-    };
-    const label=t=>t.name.replace(/\s*\((?:5|10)\)$/,""),describe=(t,bad)=>{
-      const name=label(t),angle=angles[name.toLowerCase()]?.[bad?1:0];
-      return name+" ("+raw(t)+") "+(angle||(bad?"is a lower-rated aspect of the evaluation that deserves more film study":"is one of the higher-rated aspects of this evaluation"))+".";
-    };
-    const gradedPros=ordered.filter(t=>t.pct>=80).slice(0,4);
-    if(gradedPros.length<3)for(const t of ordered.slice(0,3)){if(!gradedPros.includes(t))gradedPros.push(t);}
-    const highest=ordered[0]?.pct||0;
-    const gradedCons=ordered.slice().reverse().filter(t=>t.pct<=80&&highest-t.pct>=12).slice(0,3);
-    const noFlaw="No clearly weak on-field trait is reflected in the existing grades. Consistency against tougher competition is a future film-study question, not a confirmed flaw.";
-    const good=editorialPros.length?editorialPros:gradedPros.map(t=>describe(t,false));
-    const bad=editorialCons.length?editorialCons:(gradedCons.length?gradedCons.map(t=>describe(t,true)):[noFlaw]);
-    const side=(label,rows,type)=>'<div class="sp-procon-half sp-procon-'+type+'"><h3><span aria-hidden="true">'+(type==="positive"?"✓":"!")+'</span>'+label+'</h3><ul>'+
-      rows.map(x=>'<li>'+esc(x)+'</li>').join("")+'</ul></div>';
-    const editorial=editorialPros.length&&editorialCons.length;
-    return '<section class="sp-procon" aria-labelledby="sp-procon-title"><div class="sp-procon-head"><div class="sp-kicker">BOBBY’S BIG BOARD SCOUTING ANALYSIS</div><h2 id="sp-procon-title">Pros &amp; cons.</h2><p>What gives this player an edge — and the areas still worth developing.</p></div>'+
-      '<div class="sp-procon-grid">'+side("Pros · Strengths",good,"positive")+side("Cons · Questions",bad,"caution")+'</div>'+
-      '<p class="sp-procon-source">'+(editorial?"Published BBB scouting notes.":"Grade-based scouting preview based on BBB’s recorded trait evaluations. These are relative projections, not independently confirmed play-by-play film observations.")+'</p></section>';
-  };
-  const evaluationNotes=()=>{
-    const sections=[
-      ['NFL PROJECTION',g?.projection],
-      ['DEVELOPMENT PLAN',g?.development_plan],
-      ['PRO COMPARISON',g?.comp_explanation]
-    ].filter(x=>typeof x[1]==='string'&&x[1].trim());
-    if(!sections.length)return '';
-    return '<section class="sp-v7-card sp-prospect-projection"><div class="sp-kicker">BOBBY’S BIG BOARD · FILM EVALUATION</div><h2>Projection &amp; development.</h2><div class="sp-projection-columns">'+
-      sections.map(([heading,value])=>'<div class="sp-projection-item"><h3>'+esc(heading)+'</h3><p>'+esc(value)+'</p></div>').join('')+
-      '</div></section>';
-  };
-  const insight=(label,items,negative=false)=>
-    '<div class="sp-v7-traitgroup '+(negative?'sp-v7-development':'')+'"><h3><span aria-hidden="true">'+(negative?'−':'✓')+'</span>'+esc(label)+'</h3>'+
-    (items.length?'<ul>'+items.map(x=>'<li><span class="sp-v7-bullet" aria-hidden="true">'+(negative?'−':'✓')+'</span><span>'+esc(x.name)+' <small>'+esc(raw(x))+'</small></span></li>').join("")+'</ul>':
-    '<p class="sp-muted">No rated traits are recorded yet.</p>')+'</div>';
-  const rankedCard=ranked?
-    '<section class="sp-draft-rank sp-v7-card sp-v7-rank"><div class="sp-kicker">BBB '+year+' SCOUTING BOARD</div>'+
-    '<div class="sp-rank-values"><strong>'+esc(pos)+positionRank+'</strong><span>#'+overall+' overall</span></div>'+
-    '<p>Among '+positionRows.length+' graded '+esc(pos)+'s and '+classRows.length+' graded '+year+' prospects. These are BBB evaluations, not consensus rankings.</p>'+
-    '<a href="/draft">View the draft board →</a></section>':
-    '<section class="sp-draft-rank sp-v7-card sp-v7-rank"><div class="sp-kicker">BBB SCOUTING BOARD</div>'+
-    '<div class="sp-rank-values"><strong>'+(r?'BBB #'+esc(r.rank):'Not ranked')+'</strong></div>'+
-    '<p>'+(r?'Current dynasty rank; independent of a prospect grade.':'A class rank is shown once a graded BBB scouting evaluation is available.')+'</p>'+
-    '<a href="/draft">Explore the draft board →</a></section>';
+  // Only display actual published editorial text. Do not infer strengths or flaws
+  // from the trait scores or truncate Bobby's written report.
+  const written=value=>Array.isArray(value)?value.filter(v=>typeof v==='string'&&v.trim()).join('\n'):typeof value==='string'?value.trim():'';
+  const approved=s?.editorial_status==='approved';
+  const fields=[
+    ['How he wins',written(g?.strengths)||(approved?written(s?.strengths):'')],
+    ['Areas for improvement',written(g?.concerns)||(approved?written(s?.development_areas):'')],
+    ['NFL projection',written(g?.projection)],
+    ['Development plan',written(g?.development_plan)],
+    ['Pro comparison',written(g?.comp_explanation)||written(g?.comp)]
+  ].filter(([,value])=>value);
+  const editorialSections=()=>fields.map(([heading,value])=>
+    '<section class="sp-editorial-section"><h3>'+esc(heading)+'</h3><p>'+esc(value)+'</p></section>').join('');
+  const rankFacts=ranked?'<div class="sp-editorial-rank"><div><span>POSITION RANK</span><strong>'+esc(pos)+positionRank+'</strong><small>of '+positionRows.length+' graded</small></div><div><span>CLASS RANK</span><strong>#'+overall+'</strong><small>of '+classRows.length+' graded</small></div><a href="/draft/'+year+'/'+encodeURIComponent(pos.toLowerCase())+'">'+year+' draft board →</a></div>':
+    r?'<div class="sp-editorial-rank"><div><span>DYNASTY RANK</span><strong>#'+esc(r.rank)+'</strong></div><div><span>MARKET RANK</span><strong>'+(r.market!=null?'#'+esc(r.market):'—')+'</strong></div><a href="/dynasty/rankings">Top 500 →</a></div>':'';
   const bars=radarTraits.map(x=>
     '<div class="sp-v7-grade-row"><div class="sp-v7-bar-label"><span>'+esc(x.name)+'</span><strong>'+Math.round(x.pct)+'</strong></div>'+
     '<div class="sp-v7-bar-track" role="meter" aria-label="'+esc(x.name)+' normalized scouting grade" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+Math.round(x.pct)+'"><span style="width:'+x.pct.toFixed(2)+'%"></span></div>'+
@@ -192,32 +120,24 @@ window.BBB_SCOUTING_V6 = {
   const noteDate=p.weekly_update_date||r?.weekly_update_date;
   const stamp=note&&/^\d{4}-\d{2}-\d{2}/.test(String(noteDate||""))?
     new Date(noteDate+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
-  return '<div class="sp-overview-v6 sp-overview-v7"><div class="sp-v7-dashboard">'+
-    '<section class="sp-panel sp-verdict sp-v7-card sp-v7-report"><div class="sp-v7-card-label"><span aria-hidden="true">▤</span> THE BBB SCOUTING REPORT</div>'+
-    '<h2>What the film <em>tells us.</em></h2><p class="sp-report">'+esc(report)+'</p>'+
-    (note?'<div class="sp-v7-latest"><div class="sp-v7-latest-top"><strong>↗ &nbsp; LATEST UPDATE</strong>'+ (stamp?'<time>'+esc(stamp)+'</time>':'')+'</div><p>'+esc(note)+'</p></div>':'')+
-
-    '<div class="sp-report-actions"><button class="sp-quicklink" data-profile-tab="film" type="button">Review Film Room →</button><button class="sp-quicklink" data-profile-tab="traits" type="button">Individual Grades →</button></div></section>'+
-    '<div class="sp-v7-mid">'+
-    '<section class="sp-v7-card sp-v7-radar"><div class="sp-v7-card-head"><span class="sp-kicker">TRAIT BREAKDOWN</span>'+compare+'</div>'+
+  return '<div class="sp-overview-v6 sp-overview-v7 sp-editorial-overview">'+
+    rankFacts+
+    '<div class="sp-editorial-grid">'+
+    '<article class="sp-v7-card sp-editorial-report"><header class="sp-editorial-heading"><div><div class="sp-kicker">BOBBY’S BIG BOARD</div><h2>Scouting report</h2></div>'+(g?.overview?'<span class="sp-editorial-byline">By Bobby Wilson</span>':'')+'</header>'+
+    '<section class="sp-editorial-section sp-editorial-summary"><h3>Overview</h3><p>'+esc(report)+'</p></section>'+
+    editorialSections()+
+    (note?'<section class="sp-editorial-section"><h3>Latest update'+(stamp?' · '+esc(stamp):'')+'</h3><p>'+esc(note)+'</p></section>':'')+
+    '</article>'+
+    '<aside class="sp-editorial-metrics" aria-label="Scouting grades">'+
+    (radarTraits.length>=3?'<section class="sp-v7-card sp-v7-radar"><div class="sp-v7-card-head"><h2>Trait breakdown</h2>'+compare+'</div>'+
     radar()+(canCompare?'<div class="sp-v7-radar-legend"><span>● Player</span><span class="sp-v7-peer-legend">– '+esc(year+" "+pos+" median")+' (n='+cohort.length+')</span></div>':'')+
-    '<p class="sp-v7-method">Traits normalized to 0–100 from their original 5- or 10-point BBB scales. Not percentiles.</p></section>'+
-    '<section class="sp-v7-card sp-v7-grades"><div class="sp-v7-card-head"><span class="sp-kicker">GRADE BREAKDOWN</span>'+
+    '<p class="sp-v7-method">Recorded grades normalized to 0–100. Not percentiles.</p></section>':'')+
+    (g?.grade!=null||radarTraits.length?'<section class="sp-v7-card sp-v7-grades"><div class="sp-v7-card-head"><h2>Grade breakdown</h2>'+
     (g?.grade!=null?'<div class="sp-v7-grade-chip">Overall <strong>'+esc(Number(g.grade).toFixed(1))+'</strong></div>':'')+'</div>'+
-    (radarTraits.length?'<div class="sp-v7-bars">'+bars+'</div>':'<div class="sp-visual-empty">Trait grades are not yet recorded for this player.</div>')+
-    '<button type="button" class="sp-v7-morelink" data-profile-tab="traits">All recorded traits →</button></section></div>'+
-    '<div class="sp-v7-side">'+rankedCard+
-    '<section class="sp-overview-pulse sp-v7-card"><div class="sp-kicker">SEASON INTELLIGENCE</div><h3>Inside the numbers.</h3>'+
-    '<div id="spOverviewAdvanced"><div class="sp-muted">Loading recorded advanced NFL data…</div></div>'+
-    '<button class="sp-v7-morelink" data-profile-tab="advanced" type="button">Full advanced statistics →</button></section>'+
-    '<section class="sp-v7-card sp-v7-production"><div class="sp-v7-card-head"><span class="sp-kicker">PRODUCTION SNAPSHOT</span>'+
-    '<button class="sp-v7-morelink" data-profile-tab="stats" type="button">View full stats →</button></div>'+
-    '<div id="spOverviewProduction" aria-live="polite"><div class="sp-muted">Loading current season totals…</div></div></section>'+
-    '</div></div>'+
-    (prosCons()+evaluationNotes())+
-    '<div class="sp-overview-foot sp-v7-film-cta"><div><div class="sp-kicker">FILM LIBRARY</div><h3>'+(videos?.length?"Breakdowns are ready to watch.":"More film is coming.")+'</h3>'+
-    '<p>'+(videos?.length?videos.length+" published breakdown"+(videos.length===1?"":"s")+" linked to this player.":"No published long-form film is linked yet.")+'</p></div>'+
-    '<button class="sp-quicklink" data-profile-tab="film" type="button">Open Film Room →</button></div></div>';
+    (radarTraits.length?'<div class="sp-v7-bars">'+bars+'</div>':'')+
+    '<button type="button" class="sp-v7-morelink" data-profile-tab="traits">All recorded traits →</button></section>':'')+
+    '</aside></div></div>';
+
  },
  // A strictly derived BBB view over recorded nflverse weekly fields. No licensed scores inferred.
  rushingAggregate(weeks){
