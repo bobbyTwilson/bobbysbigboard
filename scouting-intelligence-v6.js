@@ -97,15 +97,13 @@ window.BBB_SCOUTING_V6 = {
   // from the trait scores or truncate Bobby's written report.
   const written=value=>Array.isArray(value)?value.filter(v=>typeof v==='string'&&v.trim()).join('\n'):typeof value==='string'?value.trim():'';
   const approved=s?.editorial_status==='approved';
-  const fields=[
-    ['How he wins',written(g?.strengths)||(approved?written(s?.strengths):'')],
-    ['Areas for improvement',written(g?.concerns)||(approved?written(s?.development_areas):'')],
-    ['NFL projection',written(g?.projection)],
-    ['Development plan',written(g?.development_plan)],
-    ['Pro comparison',written(g?.comp_explanation)||written(g?.comp)]
-  ].filter(([,value])=>value);
-  const editorialSections=()=>fields.map(([heading,value])=>
-    '<section class="sp-editorial-section"><h3>'+esc(heading)+'</h3><p>'+esc(value)+'</p></section>').join('');
+  const strengths=written(g?.strengths)||(approved?written(s?.strengths):'');
+  const weaknesses=written(g?.concerns)||(approved?written(s?.development_areas):'');
+  const projection=written(g?.projection),development=written(g?.development_plan),comparison=written(g?.comp_explanation)||written(g?.comp);
+  const compName=written(g?.comp);
+  const panel=(kind,label,kicker,value,extra='')=>value?'<section class="sp-guide-card sp-guide-'+kind+'"><div class="sp-guide-label"><span class="sp-guide-icon" aria-hidden="true">'+({strength:'+',weakness:'−',projection:'↗',development:'◎',comparison:'≈'}[kind]||'')+'</span><div><span class="sp-guide-kicker">'+kicker+'</span><h3>'+label+'</h3></div></div>'+extra+'<p>'+esc(value)+'</p></section>':'';
+  const evaluation=(strengths||weaknesses)?'<section class="sp-guide-block sp-guide-evaluation"><div class="sp-guide-sectionhead"><div><span class="sp-guide-kicker">01 / FILM EVALUATION</span><h2>Strengths &amp; weaknesses</h2></div><span class="sp-guide-section-meta">Recorded scouting notes</span></div><div class="sp-guide-duo">'+panel('strength','How he wins','STRENGTHS',strengths)+panel('weakness','Areas for improvement','WEAKNESSES',weaknesses)+'</div></section>':'';
+  const outlook=(projection||development||comparison)?'<section class="sp-guide-block sp-guide-outlook"><div class="sp-guide-sectionhead"><div><span class="sp-guide-kicker">02 / NFL TRANSLATION</span><h2>NFL outlook</h2></div></div><div class="sp-guide-outlook-grid">'+panel('projection','NFL projection','PROJECTED ROLE',projection)+panel('development','Development plan','NEXT STEPS',development)+panel('comparison','Pro comparison','PLAYER COMPARISON',comparison,compName&&comparison!==compName?'<div class="sp-guide-comp-name">'+esc(compName)+'</div>':'')+'</div></section>':'';
   const rankFacts=ranked?'<div class="sp-editorial-rank"><div><span>POSITION RANK</span><strong>'+esc(pos)+positionRank+'</strong><small>of '+positionRows.length+' graded</small></div><div><span>CLASS RANK</span><strong>#'+overall+'</strong><small>of '+classRows.length+' graded</small></div><a href="/draft/'+year+'/'+encodeURIComponent(pos.toLowerCase())+'">'+year+' draft board →</a></div>':
     r?'<div class="sp-editorial-rank"><div><span>DYNASTY RANK</span><strong>#'+esc(r.rank)+'</strong></div><div><span>MARKET RANK</span><strong>'+(r.market!=null?'#'+esc(r.market):'—')+'</strong></div><a href="/dynasty/rankings">Top 500 →</a></div>':'';
   const bars=radarTraits.map(x=>
@@ -120,20 +118,18 @@ window.BBB_SCOUTING_V6 = {
   const noteDate=p.weekly_update_date||r?.weekly_update_date;
   const stamp=note&&/^\d{4}-\d{2}-\d{2}/.test(String(noteDate||""))?
     new Date(noteDate+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"";
-  return '<div class="sp-overview-v6 sp-overview-v7 sp-editorial-overview">'+
-    rankFacts+
-    '<div class="sp-editorial-grid">'+
-    '<article class="sp-v7-card sp-editorial-report"><header class="sp-editorial-heading"><div><div class="sp-kicker">BOBBY’S BIG BOARD</div><h2>Scouting report</h2></div>'+(g?.overview?'<span class="sp-editorial-byline">By Bobby Wilson</span>':'')+'</header>'+
-    '<section class="sp-editorial-section sp-editorial-summary"><h3>Overview</h3><p>'+esc(report)+'</p></section>'+
-    editorialSections()+
-    (note?'<section class="sp-editorial-section"><h3>Latest update'+(stamp?' · '+esc(stamp):'')+'</h3><p>'+esc(note)+'</p></section>':'')+
-    '</article>'+
-    '<aside class="sp-editorial-metrics" aria-label="Scouting grades">'+
-    (radarTraits.length>=3?'<section class="sp-v7-card sp-v7-radar"><div class="sp-v7-card-head"><h2>Trait breakdown</h2>'+compare+'</div>'+
+  return '<div class="sp-overview-v6 sp-overview-v7 sp-editorial-overview sp-guide-overview">'+
+    '<div class="sp-guide-top">'+
+    '<article class="sp-guide-card sp-guide-verdict"><div class="sp-guide-verdict-head"><div><span class="sp-guide-kicker">THE BBB EVALUATION</span><h2>Scouting report</h2></div>'+(g?.overview?'<span class="sp-guide-author">BOBBY WILSON · FILM SCOUTING</span>':'')+'</div><p class="sp-guide-summary">'+esc(report)+'</p>'+
+    (note?'<div class="sp-guide-update"><h3>Latest update'+(stamp?' · '+esc(stamp):'')+'</h3><p>'+esc(note)+'</p></div>':'')+'</article>'+
+    (rankFacts?'<div class="sp-guide-board"><span class="sp-guide-kicker">'+(ranked?esc(String(year))+' DRAFT BOARD':'DYNASTY BOARD')+'</span>'+rankFacts+'</div>':'')+'</div>'+
+    '<div class="sp-editorial-grid sp-guide-main"><div class="sp-guide-editorial">'+evaluation+outlook+'</div>'+
+    '<aside class="sp-editorial-metrics sp-guide-metrics" aria-label="Scouting grades">'+
+    (radarTraits.length>=3?'<section class="sp-v7-card sp-v7-radar"><div class="sp-guide-sectionhead"><div><span class="sp-guide-kicker">SCOUTING DNA</span><h2>Trait breakdown</h2></div>'+compare+'</div>'+
     radar()+(canCompare?'<div class="sp-v7-radar-legend"><span>● Player</span><span class="sp-v7-peer-legend">– '+esc(year+" "+pos+" median")+' (n='+cohort.length+')</span></div>':'')+
     '<p class="sp-v7-method">Recorded grades normalized to 0–100. Not percentiles.</p></section>':'')+
-    (g?.grade!=null||radarTraits.length?'<section class="sp-v7-card sp-v7-grades"><div class="sp-v7-card-head"><h2>Grade breakdown</h2>'+
-    (g?.grade!=null?'<div class="sp-v7-grade-chip">Overall <strong>'+esc(Number(g.grade).toFixed(1))+'</strong></div>':'')+'</div>'+
+    (g?.grade!=null||radarTraits.length?'<section class="sp-v7-card sp-v7-grades"><div class="sp-guide-sectionhead"><div><span class="sp-guide-kicker">BBB GRADING SYSTEM</span><h2>Grade breakdown</h2></div>'+
+    (g?.grade!=null?'<div class="sp-guide-score"><strong>'+esc(Number(g.grade).toFixed(1))+'</strong><span>OVERALL</span></div>':'')+'</div>'+
     (radarTraits.length?'<div class="sp-v7-bars">'+bars+'</div>':'')+
     '<button type="button" class="sp-v7-morelink" data-profile-tab="traits">All recorded traits →</button></section>':'')+
     '</aside></div></div>';
