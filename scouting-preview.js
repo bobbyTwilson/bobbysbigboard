@@ -534,7 +534,8 @@ async function load(){
     queries=[
       query("profiles","site_profiles",fullProfiles+profileFilter+"&limit=1"),
       query("ranks","site_dynasty",fullRanks+profileFilter+"&limit=1"),
-      query("prospects","site_prospects",fullProspects+"&limit=300"),
+      query("prospects","site_prospects","select=player_key,name,pos,year,grade,comp,traits,notebook_available,photo_url,photo_credit&order=year.desc,grade.desc&limit=1000"),
+      query("selectedProspect","site_prospects",fullProspects+profileFilter+"&limit=1"),
       query("athletics","bbb_player_athletics","select=*"+profileFilter+"&limit=1"),
       query("scouting","bbb_player_scouting","select=*"+profileFilter+"&limit=1"),
       query("videos","bbb_youtube_videos",videoFields+profileFilter+"&order=published_at.desc&limit=50"),
@@ -592,7 +593,13 @@ async function load(){
   if(visit!==activeRoute)return;
   for(const key of ["profiles","ranks","prospects","athletics","scouting","videos","films"])
     D[key]=nextData[key]||[];
-  D.media=nextData.media||{};
+  // Fetch the selected prospect's entire published report independently of the
+// cohort list so neither pagination nor a class-wide payload hides his report.
+if(profile&&nextData.selectedProspect?.length){
+ const selected=nextData.selectedProspect[0];
+ D.prospects=D.prospects.filter(x=>x.player_key!==selected.player_key).concat(selected);
+}
+D.media=nextData.media||{};
   D.movers=nextData.movers||[];
 // Keep exactly one visible Michael Penix Jr. entry, with his existing Falcons
 // identity, college history, draft pick, and newly unified scouting grade.
