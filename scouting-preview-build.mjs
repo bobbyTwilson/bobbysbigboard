@@ -48,68 +48,8 @@ await writeFile(root+'/dynasty-engine/index.html',
   engineWithMovers.replace('</head>', '<meta name="robots" content="noindex,nofollow">'+memberPrepaint+styles+'</head>'));
 const publicBuild=process.env.VERCEL_ENV==='production';
 
-// Payment safety: the preview uses the live Supabase project. Until a truly
-// isolated Stripe sandbox and membership datastore are connected, do NOT allow
-// visitors (including the owner) to start a potentially live Checkout session.
-// This modifies only the preview build output, never the source or production.
-if(!publicBuild){
- const billingPath=root+'/bbb-plus-v1.js';
- let billingSource=await readFile(billingPath,'utf8');
- const checkoutStart=billingSource.indexOf('  async function checkout(){');
- const portalStart=billingSource.indexOf('  async function portal(){',checkoutStart);
- const followingNav=billingSource.indexOf('  function nav(){',portalStart);
- if(checkoutStart<0||portalStart<0||followingNav<0)
-   throw new Error('Could not safely isolate billing handlers for payment-free preview');
- const sandboxCheckoutUrl='https://buy.stripe.com/test_fZu4gs2l73vXaRC1HT4F200';
-// Keep live Supabase billing APIs entirely absent in preview bundles.
-// The test link is on the isolated Stripe sandbox account and cannot grant a live entitlement.
-const cardStart=billingSource.indexOf('  function card(){');
-const cardEnd=billingSource.indexOf('  function markup(){',cardStart);
-if(cardStart<0||cardEnd<=cardStart)throw new Error('BBB+ card markup could not be located');
-let cardSource=billingSource.slice(cardStart,cardEnd);
-const btnStart=cardSource.indexOf('const p=price(), active=isActive(), btn=');
-const btnEnd=cardSource.indexOf(';\n    return ',btnStart);
-if(btnStart<0||btnEnd<0)throw new Error('BBB+ preview checkout button not found');
-cardSource=cardSource.slice(0,btnStart)+
-  `const p=price(), active=isActive(), btn='<button class="bbb-plus-btn" id="bbbPlusCheckout" type="button">TEST STRIPE CHECKOUT · NO REAL CHARGE</button>'`+
-  cardSource.slice(btnEnd);
-cardSource=cardSource.replace(
-  '<div class="bbb-plus-note">Rankings stay free. Sleeper league connections will also be free for everyone if third-party API permission is granted.',
-  '<div class="bbb-plus-note"><strong>PREVIEW TEST MODE:</strong> This uses a separate Stripe sandbox, charges no real money, and will not activate a live BBB+ subscription.<br>Rankings stay free. Sleeper league connections are free if approved.'
-);
-billingSource=billingSource.slice(0,cardStart)+cardSource+billingSource.slice(cardEnd);
-// Card markup changed length; locate the payment functions again before slicing.
-const safeCheckoutStart=billingSource.indexOf('  async function checkout(){');
-const safePortalStart=billingSource.indexOf('  async function portal(){',safeCheckoutStart);
-const safeFollowingNav=billingSource.indexOf('  function nav(){',safePortalStart);
-if(safeCheckoutStart<0||safePortalStart<0||safeFollowingNav<0)
-  throw new Error('Preview payment handlers missing after card transformation');
-const blockedMessage='BBB+ PREVIEW: Billing management is unavailable because this environment is not connected to a test membership datastore.';
- billingSource=billingSource.slice(0,safeCheckoutStart)+
-   '  // PREVIEW_PAYMENT_LOCK — No Stripe requests are made by these handlers.\n'+
-   '  async function checkout(){const url='+JSON.stringify(sandboxCheckoutUrl)+';const browser=(window.top&&window.top!==window)?window.top:window;browser.location.assign(url);}\n'+
-   '  async function portal(){alert('+JSON.stringify(blockedMessage)+');}\n'+
-   billingSource.slice(safeFollowingNav);
- // Make the safety state clear before a member even clicks.
- // The primary preview checkout button now opens a sandbox-only Stripe URL.
- if(!billingSource.includes("TEST STRIPE CHECKOUT")||!billingSource.includes("buy.stripe.com/test_"))
-   throw new Error('The BBB+ preview did not receive its sandbox checkout button');
- if(billingSource.includes("'/functions/v1/bbb-plus-checkout'")||
-    billingSource.includes("'/functions/v1/bbb-plus-portal'"))
-   throw new Error('Preview still contains a live payment endpoint call');
- await writeFile(billingPath,billingSource);
- console.log('BBB+ preview payments locked: no live Stripe checkout or billing portal calls.');
-}
-
-if(!publicBuild){
- const url='https://buy.stripe.com/test_fZu4gs2l73vXaRC1HT4F200';
- const instruction='<section class="bbb-preview-test-stripe" style="margin:22px auto;max-width:1080px;padding:18px;border:1px solid #3b7a55;background:#0b2417;border-radius:14px;color:#e6f6e9"><strong>STRIPE TEST MODE — NO REAL CHARGES</strong><p>This test checkout is separate from live BBB+ and does not activate a real membership. Use Stripe test card 4242 4242 4242 4242, any future expiration, any three-digit CVC, and any valid ZIP.</p><a style="color:#8ff2b4;text-decoration:underline" target="_blank" rel="noopener noreferrer" href="'+url+'">Open BBB+ sandbox checkout ↗</a></section>';
- const source=root+'/bbb-plus-v1.js';
- let src=await readFile(source,'utf8');
- src=src.replace('  function nav(){', '  function nav(){');
- src += '\n;(function(){function add(){if(!location.hash.includes("plus"))return;let v=document.querySelector("#plusView");if(v&&!v.querySelector(".bbb-preview-test-stripe")){v.insertAdjacentHTML("afterbegin",'+JSON.stringify(instruction)+');}}window.addEventListener("hashchange",()=>setTimeout(add,300));setTimeout(add,1700);setTimeout(add,3500);})();\n';
- await writeFile(source,src);
-}
+// The original legacy asset name is retained for compatibility; no paid checkout is shipped.
+await copyFile('bbb-free-account-tools.js',root+'/bbb-plus-v1.js');
 let preview=await readFile('scouting-preview.html','utf8');
 // Preserve stylesheet cascade order while reducing six blocking CSS files to one.
 // Emit a single, cacheable asset; keep original assets for existing references.
@@ -182,7 +122,7 @@ const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;'
 const canonical='https://bobbysbigboard.com';
 const metaPage=(source,{title,description,path,robots})=>{
   let doc=source.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+htmlEscape(title)+'</title>')
-    .replace(/<meta name="robots" content="[^"]*">/i,'<meta name="robots" content="'+(robots||'index,follow')+'">');
+    .replace(/<meta name="robots" content="[^"]*">/i,'<meta name="robots" content="'+(publicBuild?(robots||'index,follow'):'noindex,nofollow')+'">');
   const metadata=[
    '<meta name="description" content="'+htmlEscape(description)+'">',
    '<link rel="canonical" href="'+canonical+htmlEscape(path)+'">',
@@ -201,7 +141,7 @@ const metaPage=(source,{title,description,path,robots})=>{
 let publicSitemap='';
 let routedProfileSlugs=[];
 const draftStaticRoutes=[],draftIndexableRoutes=[];
-if(publicBuild){
+{
  const landing=[
   ['','Film, Scouting & Dynasty Rankings','Detailed football scouting reports, player film breakdowns, draft prospects and Superflex dynasty rankings from Bobby’s Big Board.'],
   ['players','Football Player Scouting Database','Explore NFL and college prospect scouting, verified athletic profiles, player grades, production, and connected game film.'],
@@ -363,21 +303,22 @@ const scoutingStaticRoutes=[...scoutingGroups.values()].map(slugs=>({
 }));
 let config=JSON.parse(await readFile('.vercel/output/config.json','utf8'));
 config.routes=[
- {src:'/players/?',dest:publicBuild?'/seo/scouting/landing/players.html':'/index.html'},
- {src:'/film/?',dest:publicBuild?'/seo/scouting/landing/film.html':'/index.html'},
- {src:'/draft/?',dest:publicBuild?'/seo/scouting/landing/draft.html':'/index.html'},
- ...(publicBuild?draftStaticRoutes:[{src:'/draft/[0-9]{4}(?:/(qb|rb|wr|te))?/?$',dest:'/index.html'}]),
+ {src:'/players/?',dest:'/seo/scouting/landing/players.html'},
+ {src:'/film/?',dest:'/seo/scouting/landing/film.html'},
+ {src:'/draft/?',dest:'/seo/scouting/landing/draft.html'},
+ ...draftStaticRoutes,
  {src:'/player/([^/]+)/?',dest:'/scouting/$1',status:308},
  {src:'/scouting/michael-penix/?',dest:'/scouting/michael-penix-jr',status:308},
  {src:'/scouting/ben-sinnot/?',dest:'/scouting/ben-sinnott',status:308},
  {src:'/scouting/lequint-allen/?',dest:'/scouting/lequint-allen-jr',status:308},
  {src:'/scouting/erick-all/?',dest:'/scouting/erick-all-jr',status:308},
- ...(publicBuild?scoutingStaticRoutes:[{src:'/scouting/([^/]+)/?',dest:'/index.html'}]),
+ ...scoutingStaticRoutes,
  // An unrecognized player slug cannot be served as the homepage.
- ...(publicBuild?[{src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'}]:[]),
+ {src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'},
  {src:'/dynasty/?',dest:'/index.html'},
  {src:'/dynasty/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)/?',dest:'/index.html'},
- {src:'/plus/?',dest:'/draft',status:308},
+ {src:'/plus/?',dest:'/tools',status:308},
+ {src:'/tools/?',dest:'/index.html'},
  {src:'/(account|watchlist|stats|terms|privacy|billing)/?',dest:'/index.html'},
  {src:'/rankings/?',dest:'/dynasty/rankings',status:308},
  {src:'/rookies/?',dest:'/dynasty/rookies',status:308},
@@ -424,18 +365,7 @@ if(!builtEngine.includes('src="/bbb-plus-v1.js"'))qaErrors.push('BBB+ membership
 if(!builtEngine.includes('src="/account-v1-preview.js"')||!builtEngine.includes('src="/account-auth-cleanup.js"'))
  qaErrors.push('BBB account and password-recovery modules missing from dynasty engine');
 const billingJs=await readFile(root+'/bbb-plus-v1.js','utf8');
-if(publicBuild){
- if(!billingJs.includes('openStripePage(d.url,"checkout")')||!billingJs.includes('openStripePage(d.url,"billing")')||
-    !billingJs.includes('browser.location.assign(target.href)'))
-   qaErrors.push('Production Stripe checkout/portal must navigate the outer browser window');
-}else{
- if(!billingJs.includes('PREVIEW_PAYMENT_LOCK')||
-    !billingJs.includes('TEST STRIPE CHECKOUT')||
-    !billingJs.includes('buy.stripe.com/test_')||
-    billingJs.includes("'/functions/v1/bbb-plus-checkout'")||
-    billingJs.includes("'/functions/v1/bbb-plus-portal'"))
-   qaErrors.push('PREVIEW PAYMENT LOCK FAILED: expected sandbox-only checkout');
-}
+if(!billingJs.includes('Free BBB account tools')||!billingJs.includes('OPEN MY TOOLS')||/checkout\.stripe\.com|buy\.stripe\.com|bbb-plus-checkout/.test(billingJs))qaErrors.push('Free account runtime missing or contains checkout');
 const authJs=await readFile(root+'/account-auth-cleanup.js','utf8');
 if(!authJs.includes('/auth/v1/recover')||!authJs.includes('handleAuthCallback'))
  qaErrors.push('Account confirmation/reset callbacks missing');
