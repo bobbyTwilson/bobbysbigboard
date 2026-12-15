@@ -341,6 +341,11 @@ const filmRoomJs=await get('scouting-film-room-v1.js');
 contains(filmRoomJs,["['all','All Breakdowns']","data-film-sort","category=\"all\"","data-film-search"],'complete Film Room library filters');
 new Function(filmRoomJs);
 
+const libraryRenderSource=filmRoomJs.slice(filmRoomJs.indexOf('function render(app'),filmRoomJs.indexOf('function playlistItem('));
+assert(libraryRenderSource.indexOf('data-film-library></div>')<libraryRenderSource.indexOf('aria-label="Recommended film breakdowns"'),'Keep Watching must follow the library');
+contains(libraryRenderSource,['data-bbb-film-root hidden','root.hidden=!selected','},false);','data-film-close','controller.clear()'],'no automatically featured playback on library entry');
+assert(!libraryRenderSource.includes('data-film-edition-side'),'oversized sidebar returned');
+contains(await get('scouting-styles.css'),['.bbb-film-selected-stage[hidden]{display:none!important}'],'closed film player must be hidden');
 const editionStart=filmRoomJs.indexOf('function filmEdition(category)'),editionEnd=filmRoomJs.indexOf('function render(app',editionStart);
 assert(editionStart>=0&&editionEnd>editionStart,'film edition helpers missing');
 const editionFixture=runInNewContext(filmRoomJs.slice(editionStart,editionEnd)+'\n({nfl:filmEditionHeader("nfl",esc),college:filmEditionHeader("prospect",esc),all:filmEditionHeader("all",esc),selected:filmsForCategory([{category:"nfl",video_id:"n"},{category:"prospect",video_id:"c"}],"prospect")})',{esc:escapeHtml},{timeout:1000});
