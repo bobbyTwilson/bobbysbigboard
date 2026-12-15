@@ -314,6 +314,13 @@ assert(!/checkout\.stripe\.com|buy\.stripe\.com|bbb-plus-checkout/.test(memberJs
 const sleeperAccountJs=await get('account-v1-preview.js');
 assert(sleeperAccountJs.includes('no BBB+ required')&&sleeperAccountJs.includes('bbbSleeperPreviewOnly()'),
  'Sleeper linking must remain free and gated to preview pending third-party authorization');
+const boardStart=scoutingJs.indexOf("function draftBoardRanks("),boardEnd=scoutingJs.indexOf("function draftBoardRow(",boardStart);
+assert(boardStart>=0&&boardEnd>boardStart,'draft board rank helper');
+const boardRanks=runInNewContext(scoutingJs.slice(boardStart,boardEnd)+'\ndraftBoardRanks([{player_key:"a",name:"A",year:2027,pos:"WR",grade:93},{player_key:"b",name:"B",year:2027,pos:"RB",grade:83},{player_key:"c",name:"C",year:2027,pos:"WR",grade:80},{player_key:"d",name:"D",year:2028,pos:"QB",grade:92},{player_key:"e",name:"E",year:2027,pos:"QB",grade:null}])',{}, {timeout:1000});
+assert(boardRanks.get("a").overall===1&&boardRanks.get("c").posRank===2&&boardRanks.get("d").overall===1&&!boardRanks.has("e"),'class and position ranks must be source-derived');
+contains(home,['data-nav="draft"','data-nav="dynasty"','data-nav="film"','data-nav="tools"','bbb-header-actions','bbb-footer-grid','/film?category=nfl','/film?category=prospect'],'new navigation and footer');
+contains(scoutingJs,['homeDraftLeaders','data-bbb-open-search','draftBoardRow','prospectSearch','searchMedia','bbb-home-destination-grid'],'editorial homepage and discovery');
+contains(profileJs,['sp-discovery','Adjacent prospects','Previous prospect','Next prospect','boardUrl'],'draft breadcrumb and adjacent prospect navigation');
 const navCss=await get('scouting-atmosphere.css');
 contains(navCss,['body>header .bbb-mobile-menu-toggle{display:none!important}'],'desktop-only mobile menu hide');
 contains(scoutingJs,['bbb-search-icon','viewBox="0 0 24 24"','place-items:center'],'centered SVG search control');

@@ -238,6 +238,9 @@ function render(app,videos,ctx){
  // Film tiles are located outside the playback panel, so forward selection explicitly.
  const library=app.querySelector("[data-film-library]");
  let category="all",search="",sort="newest";
+ const requestedCategory=new URLSearchParams(location.search).get("category");
+ if(["nfl","prospect"].includes(requestedCategory))category=requestedCategory;
+ app.querySelectorAll("[data-film-category]").forEach(b=>{const selected=b.dataset.filmCategory===category;b.classList.toggle("active",selected);b.setAttribute("aria-pressed",String(selected))});
  const draw=()=>{
   const filtered=videos.filter(v=>(category==="all"||v.category===category)&&
     (!search||[v.title,v.player_name,v.player_college,v.player_team].join(" ").toLowerCase().includes(search)));
