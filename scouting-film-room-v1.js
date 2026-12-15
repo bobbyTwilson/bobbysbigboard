@@ -180,7 +180,7 @@ function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=nul
   }
  });
  repaint();
- return {pick,current:()=>chosen,reset:()=>{playing=false;repaint()}};
+ return {pick,current:()=>chosen,reset:()=>{playing=false;repaint()},setList:next=>{list=next;const retained=list.find(v=>v.video_id===chosen?.video_id);chosen=retained||list[0]||null;playing=false;repaint()}};
 }
 function filmTile(video,esc){
  return '<button type="button" class="bbb-film-library-tile" data-film-select="'+safeId(video.video_id)+'" aria-pressed="false">'+
@@ -205,49 +205,67 @@ function watchNextMarkup(videos,current,esc){
   '<img loading="lazy" src="'+thumb(v.video_id)+'" alt=""><span><small>'+esc(v.player_name)+' · '+esc(v.category_label)+'</small>'+
   '<strong>'+esc(v.title)+'</strong><em>Watch breakdown →</em></span></a>').join('');
 }
+function filmEdition(category){
+ if(category==="nfl")return {kicker:"BBB FILM ROOM / NFL",title:"NFL Film Room",description:"Rookie and veteran film breakdowns. Study how NFL players win, where they struggle, and what their tape tells us about their role.",sideLabel:"SUNDAYS ON FILM",sideTitle:"Beyond the box score.",sideCopy:"NFL technique, execution and on-field performance, connected to each player’s scouting profile.",library:"NFL breakdowns",next:"More NFL film",link:"/dynasty/rankings",linkText:"Explore dynasty rankings →"};
+ if(category==="prospect")return {kicker:"BBB FILM ROOM / COLLEGE",title:"College Film Room",description:"Original college prospect breakdowns. Evaluate traits, technique and NFL projection alongside Bobby’s draft grades.",sideLabel:"FROM THE DRAFT BOARD",sideTitle:"Scout the next class.",sideCopy:"Watch how college prospects win on film and explore their full scouting evaluations and grades.",library:"College breakdowns",next:"More college film",link:"/draft/all",linkText:"Explore the draft boards →"};
+ return {kicker:"THE BBB FILM ROOM",title:"Football Film Room",description:"Independent NFL and college football film breakdowns, directly connected to each player’s BBB profile.",sideLabel:"ORIGINAL BBB ANALYSIS",sideTitle:"The film behind the evaluation.",sideCopy:"Explore the complete library of published NFL and college film studies.",library:"All breakdowns",next:"More film worth studying",link:"/players",linkText:"Explore player profiles →"};
+}
+const filmsForCategory=(videos,category)=>category==="all"?videos:videos.filter(v=>v.category===category);
+function filmEditionHeader(category,esc){
+ const e=filmEdition(category);
+ return '<div class="eyebrow">'+esc(e.kicker)+'</div><h1>'+esc(e.title)+'</h1><p>'+esc(e.description)+'</p>';
+}
 function render(app,videos,ctx){
  const esc=ctx.esc||fallbackEsc;
  const profileLink=ctx.profileLink||((slug)=>"/scouting/"+encodeURIComponent(slug));
  const fromUrl=new URLSearchParams(location.search).get("video");
+ let category="all",search="",sort="newest";
+ const requestedCategory=new URLSearchParams(location.search).get("category");
+ if(["nfl","prospect"].includes(requestedCategory))category=requestedCategory;
+ const edition=filmEdition(category);
  const totals={
   all:videos.length,
   prospect:videos.filter(x=>x.category==="prospect").length,
   nfl:videos.filter(x=>x.category==="nfl").length
  };
- app.innerHTML='<section class="section bbb-film-room"><div class="wrap">'+
- '<div class="bbb-film-header"><div class="eyebrow">THE BBB FILM ROOM</div><h1>The film behind the evaluation.</h1>'+
- '<p>Draft prospect scouting and NFL film breakdowns, directly connected to each player’s BBB profile. Rookie and veteran studies live together under NFL Film.</p></div>'+
+ app.innerHTML='<section class="section bbb-film-room" data-film-edition="'+category+'"><div class="wrap">'+
+ '<div class="bbb-film-header" data-film-edition-header>'+filmEditionHeader(category,esc)+'</div>'+
+ '<div class="bbb-film-edition-nav bbb-film-filters" role="group" aria-label="Film categories">'+
+ [['all','All Breakdowns'],['nfl','NFL Film'],['prospect','College Film']].map(([id,label])=>'<button type="button" class="bbb-film-filter'+(id===category?" active":"")+'" data-film-category="'+id+'" aria-pressed="'+(id===category?"true":"false")+'">'+label+' <span>'+totals[id]+'</span></button>').join('')+'</div>'+
  '<div class="bbb-film-stage" data-bbb-film-root><div class="bbb-film-stage-left"><div class="bbb-film-screen" data-film-screen></div><div class="bbb-film-stage-info" data-film-info></div></div>'+
- '<aside class="bbb-film-stage-side"><div class="bbb-film-side-label">FROM THE BIG BOARD</div><h3>Scouting on film.</h3><p>Breakdowns grounded in actual routes, technique, coverage, and performance—not just box scores.</p>'+
- '<div class="bbb-film-side-stat"><strong>'+totals.prospect+'</strong><span>Draft prospect breakdown'+(totals.prospect!==1?"s":"")+'</span></div>'+
- '<div class="bbb-film-side-stat"><strong>'+totals.nfl+'</strong><span>NFL player breakdowns</span></div>'+
- '</aside></div>'+ 
- '<section class="bbb-film-next" aria-label="Recommended film breakdowns"><div class="bbb-film-next-heading"><span class="bbb-film-side-label">KEEP WATCHING</span><h2>More film worth studying.</h2></div><div class="bbb-film-next-grid" data-film-next></div></section>'+
- '<div class="bbb-film-catalog-head"><div><div class="eyebrow">VIDEO LIBRARY</div><h2>Browse the breakdowns</h2></div><span>'+videos.length+' published film studies</span></div>'+
- '<div class="bbb-film-toolbar"><div class="bbb-film-filters" role="group" aria-label="Film categories">'+
- [['all','All Breakdowns'],['nfl','NFL Film'],['prospect','Draft Prospects']].map(([id,label])=>'<button type="button" class="bbb-film-filter'+(id==="all"?" active":"")+'" data-film-category="'+id+'" aria-pressed="'+(id==="all"?"true":"false")+'">'+label+' <span>'+totals[id]+'</span></button>').join('')+
- '</div><div class="bbb-film-library-actions"><input class="bbb-film-search" type="search" placeholder="Find Caleb, Bucky, Kyren, or any player…" aria-label="Search all film breakdowns" data-film-search><select class="bbb-film-sort" aria-label="Sort film breakdowns" data-film-sort><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div></div>'+
+ '<aside class="bbb-film-stage-side" data-film-edition-side></aside></div>'+
+ '<section class="bbb-film-next" aria-label="Recommended film breakdowns"><div class="bbb-film-next-heading"><span class="bbb-film-side-label">KEEP WATCHING</span><h2 data-film-next-title>'+esc(edition.next)+'</h2></div><div class="bbb-film-next-grid" data-film-next></div></section>'+
+ '<div class="bbb-film-catalog-head"><div><div class="eyebrow">VIDEO LIBRARY</div><h2 data-film-library-title>'+esc(edition.library)+'</h2></div><span data-film-library-count>'+totals[category]+' published film studies</span></div>'+
+ '<div class="bbb-film-toolbar">'+
+ '<div class="bbb-film-library-actions"><input class="bbb-film-search" type="search" placeholder="Search by player, school or team…" aria-label="Search all film breakdowns" data-film-search><select class="bbb-film-sort" aria-label="Sort film breakdowns" data-film-sort><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div></div>'+
  '<p class="bbb-film-results" role="status" aria-live="polite" data-film-results></p><div class="bbb-film-library" data-film-library></div><div class="bbb-film-no-results" data-film-empty hidden>No matching film breakdowns. Try searching for the player by name or switch to All Breakdowns.</div>'+
  '<div class="bbb-film-footer-note">Only approved film studies are shown. Want a breakdown of another player? <a href="https://discord.gg/J26MZPyu6q" target="_blank" rel="noopener noreferrer">Request a player in the BBB Discord ↗</a> · <a href="https://www.youtube.com/channel/UCksffvipLdUOO4GGh4Lq_Fg?sub_confirmation=1" target="_blank" rel="noopener noreferrer">Subscribe on YouTube ↗</a></div>'+
  '</div></section>';
  const root=app.querySelector("[data-bbb-film-root]");
- const controller=attach(root,videos,fromUrl,esc,profileLink,false,selected=>{
+ const controller=attach(root,filmsForCategory(videos,category),fromUrl,esc,profileLink,false,selected=>{
   const target=app.querySelector("[data-film-next]");
-  if(target)target.innerHTML=watchNextMarkup(videos,selected,esc)||'<p class="bbb-film-next-empty">More studies will appear here as new film is published.</p>';
+  if(target)target.innerHTML=watchNextMarkup(filmsForCategory(videos,category),selected,esc)||'<p class="bbb-film-next-empty">More studies will appear here as new film is published.</p>';
  });
  // Film tiles are located outside the playback panel, so forward selection explicitly.
  const library=app.querySelector("[data-film-library]");
- let category="all",search="",sort="newest";
- const requestedCategory=new URLSearchParams(location.search).get("category");
- if(["nfl","prospect"].includes(requestedCategory))category=requestedCategory;
- app.querySelectorAll("[data-film-category]").forEach(b=>{const selected=b.dataset.filmCategory===category;b.classList.toggle("active",selected);b.setAttribute("aria-pressed",String(selected))});
+ const updateEdition=()=>{
+  const e=filmEdition(category);
+  app.querySelector("[data-film-edition]").dataset.filmEdition=category;
+  app.querySelector("[data-film-edition-header]").innerHTML=filmEditionHeader(category,esc);
+  app.querySelector("[data-film-edition-side]").innerHTML='<div class="bbb-film-side-label">'+esc(e.sideLabel)+'</div><h3>'+esc(e.sideTitle)+'</h3><p>'+esc(e.sideCopy)+'</p><div class="bbb-film-side-stat"><strong>'+totals[category]+'</strong><span>Published breakdowns</span></div><a class="bbb-film-edition-link" href="'+e.link+'">'+esc(e.linkText)+'</a>';
+  app.querySelector("[data-film-library-title]").textContent=e.library;
+  app.querySelector("[data-film-library-count]").textContent=totals[category]+" published film studies";
+  app.querySelector("[data-film-next-title]").textContent=e.next;
+  document.title=e.title+" | Bobby’s Big Board";
+ };
+ updateEdition();
  const draw=()=>{
-  const filtered=videos.filter(v=>(category==="all"||v.category===category)&&
+  const filtered=filmsForCategory(videos,category).filter(v=>
     (!search||[v.title,v.player_name,v.player_college,v.player_team].join(" ").toLowerCase().includes(search)));
   if(sort==="oldest")filtered.reverse();
   library.innerHTML=filtered.map(v=>filmTile(v,esc)).join("");
   const counter=app.querySelector("[data-film-results]");
-  if(counter)counter.textContent="Showing "+filtered.length+" of "+videos.length+" verified BBB film breakdowns"+(search?" matching “"+search+"”":"")+".";
+  if(counter)counter.textContent="Showing "+filtered.length+" of "+totals[category]+" verified BBB film breakdowns"+(search?" matching “"+search+"”":"")+".";
   app.querySelector("[data-film-empty]").hidden=filtered.length>0;
   library.querySelectorAll("[data-film-select]").forEach(b=>b.setAttribute("aria-pressed",String(controller.current()?.video_id===b.dataset.filmSelect)));
  };
@@ -259,7 +277,9 @@ function render(app,videos,ctx){
   root.querySelector("[data-film-screen]")?.scrollIntoView({behavior:"smooth",block:"start"});
  });
  app.querySelectorAll("[data-film-category]").forEach(b=>b.addEventListener("click",()=>{
-  category=b.dataset.filmCategory;
+  const next=b.dataset.filmCategory;if(next===category)return;category=next;
+  const url=new URL(location.href);if(category==="all")url.searchParams.delete("category");else url.searchParams.set("category",category);url.searchParams.delete("video");history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+  updateEdition();controller.setList(filmsForCategory(videos,category));
   app.querySelectorAll("[data-film-category]").forEach(x=>{const selected=x===b;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected))});
   draw();
  }));
