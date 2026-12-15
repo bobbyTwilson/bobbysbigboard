@@ -135,8 +135,8 @@ function detail(video,esc,profileLink,isProfile){
   '<div class="bbb-film-meta-actions"><a href="'+profileLink(video.player_key,video)+'" class="bbb-film-profile-link">'+(isProfile?'Explore the Film Room →':'View '+esc(video.player_name)+"'s scouting profile →")+'</a>'+
   '<a href="'+youtubeUrl(video.video_id)+'" target="_blank" rel="noopener noreferrer" class="bbb-film-youtube-link">'+(mustWatchExternally(video.video_id)?'Watch on YouTube ↗':'Open on YouTube ↗')+'</a></div>':"";
 }
-function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=null){
- let chosen=list.find(v=>v.video_id===initialId)||list[0]||null,playing=false;
+function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=null,autoSelect=true){
+ let chosen=list.find(v=>v.video_id===initialId)||(autoSelect?list[0]:null)||null,playing=false;
  let activePlayer=null,renderToken=0;
  const screenNode=root.querySelector("[data-film-screen]"),infoNode=root.querySelector("[data-film-info]");
  const repaint=()=>{
@@ -180,7 +180,7 @@ function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=nul
   }
  });
  repaint();
- return {pick,current:()=>chosen,reset:()=>{playing=false;repaint()},setList:next=>{list=next;const retained=list.find(v=>v.video_id===chosen?.video_id);chosen=retained||list[0]||null;playing=false;repaint()}};
+ return {pick,current:()=>chosen,reset:()=>{playing=false;repaint()},setList:next=>{list=next;const retained=list.find(v=>v.video_id===chosen?.video_id);chosen=retained||(autoSelect?list[0]:null)||null;playing=false;repaint()},clear:()=>{chosen=null;playing=false;repaint()}};
 }
 function filmTile(video,esc){
  return '<button type="button" class="bbb-film-library-tile" data-film-select="'+safeId(video.video_id)+'" aria-pressed="false">'+
@@ -200,7 +200,7 @@ function relatedFilms(videos,current){
   .slice(0,3);
 }
 function watchNextMarkup(videos,current,esc,category="all"){
- const choices=relatedFilms(videos,current);
+ const choices=current?relatedFilms(videos,current):videos.slice(0,3);
  return choices.map(v=>'<a class="bbb-film-next-card" href="/film?video='+encodeURIComponent(v.video_id)+(category!=="all"?'&amp;category='+encodeURIComponent(category):'')+'" aria-label="Watch '+esc(v.title)+'">'+
   '<img loading="lazy" src="'+thumb(v.video_id)+'" alt=""><span><small>'+esc(v.player_name)+' · '+esc(v.category_label)+'</small>'+
   '<strong>'+esc(v.title)+'</strong><em>Watch breakdown →</em></span></a>').join('');
@@ -232,27 +232,27 @@ function render(app,videos,ctx){
  '<div class="bbb-film-header" data-film-edition-header>'+filmEditionHeader(category,esc)+'</div>'+
  '<div class="bbb-film-edition-nav bbb-film-filters" role="group" aria-label="Film categories">'+
  [['all','All Breakdowns'],['nfl','NFL Film'],['prospect','College Film']].map(([id,label])=>'<button type="button" class="bbb-film-filter'+(id===category?" active":"")+'" data-film-category="'+id+'" aria-pressed="'+(id===category?"true":"false")+'">'+label+' <span>'+totals[id]+'</span></button>').join('')+'</div>'+
- '<div class="bbb-film-stage" data-bbb-film-root><div class="bbb-film-stage-left"><div class="bbb-film-screen" data-film-screen></div><div class="bbb-film-stage-info" data-film-info></div></div>'+
- '<aside class="bbb-film-stage-side" data-film-edition-side></aside></div>'+
- '<section class="bbb-film-next" aria-label="Recommended film breakdowns"><div class="bbb-film-next-heading"><span class="bbb-film-side-label">KEEP WATCHING</span><h2 data-film-next-title>'+esc(edition.next)+'</h2></div><div class="bbb-film-next-grid" data-film-next></div></section>'+
  '<div class="bbb-film-catalog-head"><div><div class="eyebrow">VIDEO LIBRARY</div><h2 data-film-library-title>'+esc(edition.library)+'</h2></div><span data-film-library-count>'+totals[category]+' published film studies</span></div>'+
  '<div class="bbb-film-toolbar">'+
  '<div class="bbb-film-library-actions"><input class="bbb-film-search" type="search" placeholder="Search by player, school or team…" aria-label="Search all film breakdowns" data-film-search><select class="bbb-film-sort" aria-label="Sort film breakdowns" data-film-sort><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div></div>'+
- '<p class="bbb-film-results" role="status" aria-live="polite" data-film-results></p><div class="bbb-film-library" data-film-library></div><div class="bbb-film-no-results" data-film-empty hidden>No matching film breakdowns. Try searching for the player by name or switch to All Breakdowns.</div>'+
+ '<p class="bbb-film-results" role="status" aria-live="polite" data-film-results></p>'+
+ '<section class="bbb-film-stage bbb-film-selected-stage" data-bbb-film-root hidden aria-label="Selected film breakdown"><div class="bbb-film-selected-head"><span class="bbb-film-side-label">NOW WATCHING</span><button type="button" class="bbb-film-close" data-film-close>Close video ×</button></div><div class="bbb-film-stage-left"><div class="bbb-film-screen" data-film-screen></div><div class="bbb-film-stage-info" data-film-info></div></div></section>'+
+ '<div class="bbb-film-library" data-film-library></div><div class="bbb-film-no-results" data-film-empty hidden>No matching film breakdowns. Try searching for the player by name or switch to All Breakdowns.</div>'+
+ '<section class="bbb-film-next" aria-label="Recommended film breakdowns"><div class="bbb-film-next-heading"><span class="bbb-film-side-label">KEEP WATCHING</span><h2 data-film-next-title>'+esc(edition.next)+'</h2></div><div class="bbb-film-next-grid" data-film-next></div></section>'+
  '<div class="bbb-film-footer-note">Only approved film studies are shown. Want a breakdown of another player? <a href="https://discord.gg/J26MZPyu6q" target="_blank" rel="noopener noreferrer">Request a player in the BBB Discord ↗</a> · <a href="https://www.youtube.com/channel/UCksffvipLdUOO4GGh4Lq_Fg?sub_confirmation=1" target="_blank" rel="noopener noreferrer">Subscribe on YouTube ↗</a></div>'+
  '</div></section>';
  const root=app.querySelector("[data-bbb-film-root]");
  const controller=attach(root,filmsForCategory(videos,category),fromUrl,esc,profileLink,false,selected=>{
+  root.hidden=!selected;
   const target=app.querySelector("[data-film-next]");
   if(target)target.innerHTML=watchNextMarkup(filmsForCategory(videos,category),selected,esc,category)||'<p class="bbb-film-next-empty">More studies will appear here as new film is published.</p>';
- });
+ },false);
  // Film tiles are located outside the playback panel, so forward selection explicitly.
  const library=app.querySelector("[data-film-library]");
  const updateEdition=()=>{
   const e=filmEdition(category);
   app.querySelector("[data-film-edition]").dataset.filmEdition=category;
   app.querySelector("[data-film-edition-header]").innerHTML=filmEditionHeader(category,esc);
-  app.querySelector("[data-film-edition-side]").innerHTML='<div class="bbb-film-side-label">'+esc(e.sideLabel)+'</div><h3>'+esc(e.sideTitle)+'</h3><p>'+esc(e.sideCopy)+'</p><div class="bbb-film-side-stat"><strong>'+totals[category]+'</strong><span>Published breakdowns</span></div><a class="bbb-film-edition-link" href="'+e.link+'">'+esc(e.linkText)+'</a>';
   app.querySelector("[data-film-library-title]").textContent=e.library;
   app.querySelector("[data-film-library-count]").textContent=totals[category]+" published film studies";
   app.querySelector("[data-film-next-title]").textContent=e.next;
@@ -273,16 +273,22 @@ function render(app,videos,ctx){
   const btn=ev.target.closest("[data-film-select]");
   if(!btn||!library.contains(btn))return;
   controller.pick(btn.dataset.filmSelect,true);
+  const url=new URL(location.href);url.searchParams.set("video",btn.dataset.filmSelect);history.replaceState(history.state,"",url.pathname+url.search+url.hash);
   library.querySelectorAll("[data-film-select]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filmSelect===btn.dataset.filmSelect)));
   root.querySelector("[data-film-screen]")?.scrollIntoView({behavior:"smooth",block:"start"});
  });
  app.querySelectorAll("[data-film-category]").forEach(b=>b.addEventListener("click",()=>{
   const next=b.dataset.filmCategory;if(next===category)return;category=next;
   const url=new URL(location.href);if(category==="all")url.searchParams.delete("category");else url.searchParams.set("category",category);url.searchParams.delete("video");history.replaceState(history.state,"",url.pathname+url.search+url.hash);
-  updateEdition();controller.setList(filmsForCategory(videos,category));
+  updateEdition();controller.clear();controller.setList(filmsForCategory(videos,category));
   app.querySelectorAll("[data-film-category]").forEach(x=>{const selected=x===b;x.classList.toggle("active",selected);x.setAttribute("aria-pressed",String(selected))});
   draw();
  }));
+ app.querySelector("[data-film-close]").addEventListener("click",()=>{
+  const selected=controller.current()?.video_id;controller.clear();
+  const url=new URL(location.href);url.searchParams.delete("video");history.replaceState(history.state,"",url.pathname+url.search+url.hash);
+  draw();if(selected)library.querySelector('[data-film-select="'+safeId(selected)+'"]')?.focus();
+ });
  app.querySelector("[data-film-search]").addEventListener("input",e=>{search=e.target.value.toLowerCase().trim();draw()});
  app.querySelector("[data-film-sort]").addEventListener("change",e=>{sort=e.target.value==="oldest"?"oldest":"newest";draw()});
  draw();
