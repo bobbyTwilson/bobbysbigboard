@@ -1,0 +1,49 @@
+name: College production source audit
+on:
+  push:
+    branches: [college-production-import]
+    paths: ['.github/workflows/college-production-audit.yml']
+permissions: {}
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read public career statistics (no credentials)
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          PLAYER_JSON="[{\"key\":\"arch-manning\",\"name\":\"Arch Manning\",\"id\":\"4870906\"},{\"key\":\"austin-simmons\",\"name\":\"Austin Simmons\",\"id\":\"5141684\"},{\"key\":\"brendan-sorsby\",\"name\":\"Brendan Sorsby\",\"id\":\"4899046\"},{\"key\":\"cj-carr\",\"name\":\"CJ Carr\",\"id\":\"5079369\"},{\"key\":\"conner-weigman\",\"name\":\"Conner Weigman\",\"id\":\"4685574\"},{\"key\":\"dante-moore\",\"name\":\"Dante Moore\",\"id\":\"4870921\"},{\"key\":\"darian-mensah\",\"name\":\"Darian Mensah\",\"id\":\"5121169\"},{\"key\":\"drew-mestemaker\",\"name\":\"Drew Mestemaker\",\"id\":\"5219834\"},{\"key\":\"gunner-stockton\",\"name\":\"Gunner Stockton\",\"id\":\"4685578\"},{\"key\":\"jayden-maiava\",\"name\":\"Jayden Maiava\",\"id\":\"4685454\"},{\"key\":\"john-mateer\",\"name\":\"John Mateer\",\"id\":\"4915980\"},{\"key\":\"josh-hoover\",\"name\":\"Josh Hoover\",\"id\":\"4685401\"},{\"key\":\"julian-sayin\",\"name\":\"Julian Sayin\",\"id\":\"5079712\"},{\"key\":\"kevin-jennings\",\"name\":\"Kevin Jennings\",\"id\":\"5084084\"},{\"key\":\"lanorris-sellers\",\"name\":\"LaNorris Sellers\",\"id\":\"4875127\"},{\"key\":\"sam-leavitt\",\"name\":\"Sam Leavitt\",\"id\":\"5078810\"},{\"key\":\"trinidad-chambliss\",\"name\":\"Trinidad Chambliss\",\"id\":\"4911529\"},{\"key\":\"ahmad-hardy\",\"name\":\"Ahmad Hardy\",\"id\":\"5197065\"},{\"key\":\"antwan-raymond\",\"name\":\"Antwan Raymond\",\"id\":\"5209945\"},{\"key\":\"cam-cook\",\"name\":\"Cam Cook\",\"id\":\"4918103\"},{\"key\":\"cam-edwards\",\"name\":\"Cam Edwards\",\"id\":\"5086034\"},{\"key\":\"carson-hansen\",\"name\":\"Carson Hansen\",\"id\":\"5077502\"},{\"key\":\"cj-baxter\",\"name\":\"CJ Baxter\",\"id\":\"4870609\"},{\"key\":\"darius-taylor\",\"name\":\"Darius Taylor\",\"id\":\"4920901\"},{\"key\":\"desean-bishop\",\"name\":\"DeSean Bishop\",\"id\":\"4921108\"},{\"key\":\"dylan-riley\",\"name\":\"Dylan Riley\",\"id\":\"5146712\"},{\"key\":\"hollywood-smothers\",\"name\":\"Hollywood Smothers\",\"id\":\"4871053\"},{\"key\":\"isaac-brown\",\"name\":\"Isaac Brown\",\"id\":\"5079349\"},{\"key\":\"jkoby-williams\",\"name\":\"J'Koby Williams\",\"id\":\"5086393\"},{\"key\":\"jadan-baugh\",\"name\":\"Jadan Baugh\",\"id\":\"5079322\"},{\"key\":\"jalen-buckley\",\"name\":\"Jalen Buckley\",\"id\":\"5085006\"},{\"key\":\"jamal-roberts\",\"name\":\"Jamal Roberts\",\"id\":\"4921116\"},{\"key\":\"jeremiah-cobb\",\"name\":\"Jeremiah Cobb\",\"id\":\"4870642\"},{\"key\":\"jordan-marshall\",\"name\":\"Jordan Marshall\",\"id\":\"5079574\"},{\"key\":\"justice-haynes\",\"name\":\"Justice Haynes\",\"id\":\"4870760\"},{\"key\":\"kewan-lacy\",\"name\":\"Kewan Lacy\",\"id\":\"5086388\"},{\"key\":\"lj-martin\",\"name\":\"LJ Martin\",\"id\":\"4918126\"},{\"key\":\"mark-fletcher\",\"name\":\"Mark Fletcher Jr.\",\"id\":\"4870736\"},{\"key\":\"nate-frazier\",\"name\":\"Nate Frazier\",\"id\":\"5084047\"},{\"key\":\"raleek-brown\",\"name\":\"Raleek Brown\",\"id\":\"4685268\"},{\"key\":\"waymond-jordan\",\"name\":\"Waymond Jordan\",\"id\":\"5295318\"},{\"key\":\"wayne-knight\",\"name\":\"Wayne Knight\",\"id\":\"4912342\"},{\"key\":\"wayshawn-parker\",\"name\":\"Wayshawn Parker\",\"id\":\"5173431\"},{\"key\":\"trey-dez-green\",\"name\":\"Trey'Dez Green\",\"id\":\"5079420\"},{\"key\":\"cam-coleman\",\"name\":\"Cam Coleman\",\"id\":\"5079376\"},{\"key\":\"charlie-becker\",\"name\":\"Charlie Becker\",\"id\":\"5146735\"},{\"key\":\"jeremiah-smith\",\"name\":\"Jeremiah Smith\",\"id\":\"5079720\"},{\"key\":\"kj-duff\",\"name\":\"KJ Duff\",\"id\":\"5084771\"}]"
+          import json, re, urllib.request, concurrent.futures
+          players = json.loads(PLAYER_JSON)
+          def get(url):
+              req=urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'})
+              with urllib.request.urlopen(req,timeout=20) as response:
+                  return json.load(response)
+          def normalize(s):
+              return re.sub(r'[^a-z0-9]','',s.lower()).removesuffix('jr')
+          def collect(p):
+              try:
+                  base='https://site.web.api.espn.com/apis/common/v3/sports/football/college-football/athletes/'+p['id']
+                  identity=get('https://sports.core.api.espn.com/v2/sports/football/leagues/college-football/athletes/'+p['id']+'?lang=en&region=us')
+                  name=identity.get('fullName') or identity.get('displayName') or ''
+                  if normalize(name)!=normalize(p['name']): raise ValueError('name mismatch: '+name)
+                  d=get(base+'/stats?season=2026')
+                  cats=[]
+                  for c in d.get('categories',[]):
+                      if c.get('name') not in ('passing','rushing','receiving','fumbles','kickReturns','puntReturns','general'): continue
+                      for st in c.get('statistics',[]):
+                          year=st.get('season')
+                          if isinstance(year,dict): year=year.get('year')
+                          if not str(year).isdigit(): continue
+                          names=c.get('names',[]); vals=st.get('stats',[])
+                          if len(names)!=len(vals): raise ValueError('unexpected stat array length')
+                          cats.append({'category':c.get('name'),'season':int(year),'team':st.get('teamSlug'),'team_id':st.get('teamId'),'stats':dict(zip(names,vals))})
+                  if not cats: raise ValueError('no season rows')
+                  return {'key':p['key'],'id':p['id'],'name':name,'rows':cats}
+              except Exception as e: return {'key':p['key'],'error':str(e)[:180]}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+              for item in pool.map(collect,players):
+                  print('CFB_RESULT '+json.dumps(item,separators=(',',':')),flush=True)
+          
+          PY
