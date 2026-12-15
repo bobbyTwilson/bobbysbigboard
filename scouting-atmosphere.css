@@ -663,3 +663,6 @@ body>header .top>nav>details.dropdown>.dropdownPanel>a{padding:11px 13px;border-
 .bbb-class-choice:hover,.bbb-class-choice:focus-visible{border-color:#b1e8c0}
 .bbb-draft-home-links{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 @media(max-width:600px){.bbb-class-archive{padding:15px}.bbb-class-archive-head{align-items:flex-start;flex-direction:column;gap:6px}.bbb-class-switcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bbb-class-choice{min-width:0;padding:11px}.bbb-class-choice:first-child{grid-column:1/-1}}
+
+/* Never let a closed disclosure panel become visible via responsive or hover styling. */
+body>header .top>nav>details.dropdown:not([open])>.dropdownPanel{display:none!important;visibility:hidden!important;pointer-events:none!important}
