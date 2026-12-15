@@ -200,3 +200,16 @@
 .bbb-film-room[data-film-edition="prospect"] .bbb-film-edition-link{color:#ead49c}
 .bbb-film-room[data-film-edition="prospect"] .bbb-film-stage-side{background:linear-gradient(135deg,#303b27,#15291b)}
 @media(max-width:650px){.bbb-film-room[data-film-edition] .bbb-film-header{padding:20px 16px}.bbb-film-room[data-film-edition] .bbb-film-header h1{font-size:33px}.bbb-film-edition-nav .bbb-film-filter{min-height:38px}.bbb-film-edition-link{grid-column:1/-1}}
+
+/* The Film Room is a browsable library, not an automatically featured video. */
+.bbb-film-room .bbb-film-catalog-head{margin:18px 0 12px}
+.bbb-film-room .bbb-film-library-actions{justify-content:stretch}
+.bbb-film-room .bbb-film-library-actions .bbb-film-search{flex:1;max-width:none}
+.bbb-film-room .bbb-film-selected-stage[hidden]{display:none!important}
+.bbb-film-room .bbb-film-selected-stage{display:grid;grid-template-columns:minmax(0,1fr);max-width:960px;margin:0 auto 24px}
+.bbb-film-selected-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 17px;background:#1a3324;border-bottom:1px solid #365744}
+.bbb-film-close{font:inherit;font-size:12px;font-weight:750;color:#dbe9db;background:#203e2b;border:1px solid #557a5d;border-radius:6px;padding:8px 12px;cursor:pointer}
+.bbb-film-close:hover,.bbb-film-close:focus-visible{background:#325a3d;border-color:#9bd9ab}
+.bbb-film-room .bbb-film-next{margin-top:30px}
+@media(min-width:1200px){.bbb-film-room .bbb-film-library{grid-template-columns:repeat(4,minmax(0,1fr));gap:15px}}
+@media(max-width:650px){.bbb-film-room .bbb-film-catalog-head{margin-top:15px}.bbb-film-selected-head{padding:10px 12px}}
