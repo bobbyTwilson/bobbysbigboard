@@ -318,6 +318,12 @@ const boardStart=scoutingJs.indexOf("function draftBoardRanks("),boardEnd=scouti
 assert(boardStart>=0&&boardEnd>boardStart,'draft board rank helper');
 const boardRanks=runInNewContext(scoutingJs.slice(boardStart,boardEnd)+'\ndraftBoardRanks([{player_key:"a",name:"A",year:2027,pos:"WR",grade:93},{player_key:"b",name:"B",year:2027,pos:"RB",grade:83},{player_key:"c",name:"C",year:2027,pos:"WR",grade:80},{player_key:"d",name:"D",year:2028,pos:"QB",grade:92},{player_key:"e",name:"E",year:2027,pos:"QB",grade:null}])',{}, {timeout:1000});
 assert(boardRanks.get("a").overall===1&&boardRanks.get("c").posRank===2&&boardRanks.get("d").overall===1&&!boardRanks.has("e"),'class and position ranks must be source-derived');
+const allRanks=runInNewContext(scoutingJs.slice(boardStart,boardEnd)+'\ndraftBoardRanks([{player_key:"a",name:"A",year:2027,pos:"WR",grade:93},{player_key:"b",name:"B",year:2027,pos:"RB",grade:83},{player_key:"c",name:"C",year:2027,pos:"WR",grade:80},{player_key:"d",name:"D",year:2028,pos:"QB",grade:92},{player_key:"e",name:"E",year:2027,pos:"QB",grade:null}],true)',{}, {timeout:1000});
+assert(allRanks.get("a").overall===1&&allRanks.get("d").overall===2&&allRanks.get("b").overall===3&&allRanks.get("c").overall===4&&allRanks.get("c").posRank===2&&!allRanks.has("e"),'all-time ranks must span classes without duplicates or missing grades');
+assert((home.match(/name="bbb-main-menu"/g)||[]).length===4,'header dropdowns must share exclusive native group');
+contains(scoutingJs,["event.preventDefault();const wasOpen=menu.open;closeDynasty();if(!wasOpen)menu.open=true","bbb-class-switcher","All-Time Big Board","draftBoardRanks(D.prospects,draftYearFilter"],'exclusive menus and all-time rankings');
+contains(home,['href="/draft/all"'],'direct all-time board access');
+
 contains(home,['data-nav="draft"','data-nav="dynasty"','data-nav="film"','data-nav="tools"','bbb-header-actions','bbb-footer-grid','/film?category=nfl','/film?category=prospect'],'new navigation and footer');
 contains(scoutingJs,['homeDraftLeaders','data-bbb-open-search','draftBoardRow','prospectSearch','searchMedia','bbb-home-destination-grid'],'editorial homepage and discovery');
 contains(profileJs,['sp-discovery','Adjacent prospects','Previous prospect','Next prospect','boardUrl'],'draft breadcrumb and adjacent prospect navigation');
@@ -356,7 +362,7 @@ assert(assembled.length===2&&assembled[0].video_id==='GIiKIRsH6fA'&&assembled[1]
 // Preview remains non-indexable and both environments ship the same free account runtime.
 if(!production){
  assert(/Disallow:\s*\//i.test(robots),'preview robots crawl prevention missing');
- for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html']){
+ for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html','draft-all.html','draft-all-qb.html','draft-all-rb.html']){
   const doc=await get('seo/scouting/landing/'+file);
   contains(doc,['data-bbb-static-draft','<table>','href="/scouting/','content="noindex,nofollow"'],'preview draft board '+file);
  }
@@ -367,8 +373,8 @@ if(!production){
  const links=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
  assert(links.length>=400,'public sitemap lost most player coverage');
  assert(links.length===new Set(links).size,'duplicate URLs in sitemap');
- for(const route of ['/draft/2027','/draft/2027/qb','/draft/2027/rb'])assert(links.includes('https://bobbysbigboard.com'+route),'missing graded draft position in sitemap: '+route);
- for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html']){const doc=await get('seo/scouting/landing/'+file);contains(doc,['data-bbb-static-draft','<table>','href="/scouting/','content="index,follow"'],'crawlable draft board '+file)}
+ for(const route of ['/draft/2027','/draft/2027/qb','/draft/2027/rb','/draft/all','/draft/all/qb','/draft/all/rb'])assert(links.includes('https://bobbysbigboard.com'+route),'missing graded draft position in sitemap: '+route);
+ for(const file of ['draft-2027.html','draft-2027-qb.html','draft-2027-rb.html','draft-all.html','draft-all-qb.html','draft-all-rb.html']){const doc=await get('seo/scouting/landing/'+file);contains(doc,['data-bbb-static-draft','<table>','href="/scouting/','content="index,follow"'],'crawlable draft board '+file)}
  assert(links.includes('https://bobbysbigboard.com/scouting/drew-mestemaker'),
   'graded scouting profile missing from sitemap');
  assert(!/Disallow:\s*\/\s*(?:\n|$)/m.test(robots),
