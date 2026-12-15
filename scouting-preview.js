@@ -29,7 +29,7 @@ function installScoutingHeaderTools(){
  header.dataset.bbbHeaderReady='1';
  const menus=[...nav.querySelectorAll('details.dropdown')];
  const closeDynasty=()=>menus.forEach(menu=>{if(menu.open)menu.open=false});
- menus.forEach(menu=>menu.addEventListener('toggle',()=>{if(menu.open)menus.forEach(other=>{if(other!==menu)other.open=false})}));
+ menus.forEach(menu=>{menu.querySelector('summary')?.addEventListener('click',event=>{event.preventDefault();const wasOpen=menu.open;closeDynasty();if(!wasOpen)menu.open=true});menu.addEventListener('toggle',()=>{if(menu.open)menus.forEach(other=>{if(other!==menu)other.open=false})})});
  // On phones/tablets the long desktop navigation is a single contained panel.
  // The native Dynasty <details> stays keyboard-accessible inside that panel.
  const mobileButton=header.querySelector('.bbb-mobile-menu-toggle');
@@ -254,7 +254,7 @@ function home(){
  setTitle("Scouting, Film & Dynasty");
  app.innerHTML='<div class="bbb-editorial-home"><section class="hero bbb-home-intro"><div class="wrap heroGrid"><div><div class="eyebrow">INDEPENDENT FOOTBALL SCOUTING</div><h1>Football beyond<br><em>the box score.</em></h1><p class="lead">Original NFL Draft evaluations, film breakdowns and dynasty football tools. Built by Bobby Wilson. Free to explore.</p><button type="button" class="bbb-home-search" data-bbb-open-search><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg> Search any player or prospect <small>/</small></button><div class="actions"><a class="primary" href="/draft/2027">Explore the draft board →</a><a class="secondary" href="/dynasty/rankings">Dynasty Top 500 →</a></div></div><div id="homeFeature" class="heroPanel"><div class="featureMeta"><span>NEWEST FILM STUDY</span></div><p>Loading latest breakdown…</p></div></div></section>'+
  '<section class="section bbb-home-destinations"><div class="wrap bbb-home-destination-grid"><a href="/draft/2027"><span>01 / SCOUTING</span><h2>NFL Draft</h2><p>Big boards, grades &amp; prospect reports.</p><b>Explore the class →</b></a><a href="/dynasty/rankings"><span>02 / FANTASY FOOTBALL</span><h2>Dynasty</h2><p>Rankings, rookie values &amp; trade tools.</p><b>Explore dynasty →</b></a><a href="/film"><span>03 / FILM ANALYSIS</span><h2>Film Room</h2><p>Original NFL and college film breakdowns.</p><b>Watch the tape →</b></a></div></section>'+
- '<section class="section bbb-editorial-draft"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">THE 2027 CLASS</div><h2>2027 NFL Draft Big Board</h2><p>Top recorded BBB grades across the class.</p></div><a class="sectionlink" href="/draft/2027">Full big board →</a></div><div id="homeDraftLeaders" class="bbb-board-list"><div class="empty">Loading recorded grades…</div></div><div class="bbb-position-grid">'+[["qb","Quarterbacks"],["rb","Running backs"],["wr","Wide receivers"],["te","Tight ends"]].map(([pos,label])=>'<a href="/draft/2027/'+pos+'"><strong>'+label+'</strong><small>View rankings →</small></a>').join("")+'</div></div></section>'+
+ '<section class="section bbb-editorial-draft"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">THE 2027 CLASS</div><h2>2027 NFL Draft Big Board</h2><p>Top recorded BBB grades across the class.</p></div><div class="bbb-draft-home-links"><a class="sectionlink" href="/draft/2027">2027 board →</a><a class="sectionlink" href="/draft/all">All-time board →</a></div></div><div id="homeDraftLeaders" class="bbb-board-list"><div class="empty">Loading recorded grades…</div></div><div class="bbb-position-grid">'+[["qb","Quarterbacks"],["rb","Running backs"],["wr","Wide receivers"],["te","Tight ends"]].map(([pos,label])=>'<a href="/draft/2027/'+pos+'"><strong>'+label+'</strong><small>View rankings →</small></a>').join("")+'</div></div></section>'+
  '<section class="section line"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">WATCH THE TAPE</div><h2>Latest film breakdowns</h2></div><a class="sectionlink" href="/film">All film studies →</a></div><div class="cards" id="homeFilmCards"><div class="card">Loading film library…</div></div></div></section>'+
  '<section class="section bbb-home-dynasty"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">DYNASTY FOOTBALL</div><h2>Dynasty headquarters</h2></div><a class="sectionlink" href="/dynasty/rankings">All rankings →</a></div><div class="bbb-home-dynasty-grid"><div class="bbb-home-tool-grid">'+[["/dynasty/rankings","Superflex Top 500"],["/dynasty/rookies","Rookie Rankings"],["/dynasty/trade","Trade Calculator"],["/dynasty/compare","Comparison Lab"]].map(([href,label])=>'<a href="'+href+'">'+label+' <span>→</span></a>').join("")+'</div><div class="bbb-home-mover-card"><h3>7-day ranking risers</h3><div class="bbb-home-movers" id="homeMovers"><div class="empty">Loading recent movement…</div></div><a class="sectionlink" href="/dynasty/movers">All market movers →</a></div></div></div></section>'+
  '<section class="section bbb-community" aria-label="Join Bobby’s Big Board community"><div class="wrap bbb-community-inner"><div><div class="eyebrow">THE BBB COMMUNITY</div><h2>More football between the videos.</h2><p>Watch on YouTube and discuss football with our community.</p></div><div class="bbb-community-actions"><a class="primary" href="https://www.youtube.com/channel/UCksffvipLdUOO4GGh4Lq_Fg?sub_confirmation=1" rel="noopener noreferrer" target="_blank">Subscribe on YouTube ↗</a><a class="secondary" href="https://discord.gg/J26MZPyu6q" rel="noopener noreferrer" target="_blank">Join the BBB Discord ↗</a></div></div></section></div>';
@@ -272,15 +272,15 @@ function hydrateHome(){
  const risers=(D.movers||[]).filter(x=>Number(x.bbb_move_7d)>0&&D.profiles.some(p=>p.player_key===x.player_key)).slice(0,5);
  if(movers)movers.innerHTML=risers.length?risers.map(x=>'<a class="bbb-home-mover" href="'+purl(x.player_key)+'"><div><strong>'+esc(x.name)+'</strong><small>'+esc(x.pos||"")+' · '+esc(x.team||"")+' · BBB #'+esc(x.current_rank)+'</small></div><span>↑ '+esc(x.bbb_move_7d)+' spots</span></a>').join(""):'<div class="empty">No seven-day risers recorded.</div>';
 }
-function draftBoardRanks(grades){
+function draftBoardRanks(grades,allTime=false){
  const map=new Map(),byYear=new Map();
- for(const g of grades){if(g.grade==null||!Number.isFinite(Number(g.grade)))continue;const y=Number(g.year);if(!byYear.has(y))byYear.set(y,[]);byYear.get(y).push(g)}
+ for(const g of grades){if(g.grade==null||!Number.isFinite(Number(g.grade)))continue;const y=allTime?'ALL':Number(g.year);if(!byYear.has(y))byYear.set(y,[]);byYear.get(y).push(g)}
  for(const list of byYear.values()){const positions=new Map();list.sort((a,b)=>Number(b.grade)-Number(a.grade)||String(a.name).localeCompare(String(b.name)));list.forEach((g,i)=>{const n=(positions.get(g.pos)||0)+1;positions.set(g.pos,n);map.set(g.player_key,{overall:i+1,posRank:n})})}
  return map;
 }
 function draftBoardRow(p,ranks){
  const g=P.get(p.player_key)||{},src=portrait(p),grade=g.grade!=null&&Number.isFinite(Number(g.grade))?Number(g.grade).toFixed(1):"—",initials=String(p.name||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("");
- return '<a class="bbb-board-row" href="'+purl(p)+'"><span class="bbb-board-rank">'+esc(ranks?.overall??"—")+'</span><span class="bbb-board-player"><span class="bbb-directory-avatar"><span>'+esc(initials)+'</span>'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span><span><strong>'+esc(p.name)+'</strong><small>'+esc(p.pos||g.pos||"")+(ranks?.posRank?' · '+esc((g.pos||p.pos)+ranks.posRank):'')+'</small></span></span><span class="bbb-board-school">'+esc(p.college||"—")+'</span><span class="bbb-board-grade">'+esc(grade)+'</span><span class="bbb-board-action">Profile →</span></a>';
+ return '<a class="bbb-board-row" href="'+purl(p)+'"><span class="bbb-board-rank">'+esc(ranks?.overall??"—")+'</span><span class="bbb-board-player"><span class="bbb-directory-avatar"><span>'+esc(initials)+'</span>'+(src?'<img src="'+esc(src)+'" alt="" loading="lazy" onerror="this.remove()">':'')+'</span><span><strong>'+esc(p.name)+'</strong><small>'+esc(p.pos||g.pos||"")+(ranks?.posRank?' · '+esc((g.pos||p.pos)+ranks.posRank):'')+(g.year?' · '+esc(g.year)+' class':'')+'</small></span></span><span class="bbb-board-school">'+esc(p.college||"—")+'</span><span class="bbb-board-grade">'+esc(grade)+'</span><span class="bbb-board-action">Profile →</span></a>';
 }
 function directory(isDraft){
  isDraftMode=!!isDraft;position="ALL";filter="";limit=40;window.BBB_SORT=isDraft?"grade":"featured";setTitle(isDraft?"NFL Draft Hub":"Player Directory");
@@ -288,19 +288,17 @@ function directory(isDraft){
  const recordedYears=D.prospects.map(g=>Number(g.year)).filter(y=>Number.isInteger(y)&&y>=2000&&y<=2100);
  const firstClass=recordedYears.length?Math.min(...recordedYears):2027;
  const lastClass=Math.max(2028,...recordedYears);
- const classYears=Array.from({length:lastClass-firstClass+1},(_,i)=>lastClass-i);
- const routeDraft=isDraft?location.pathname.match(/^\/draft\/(\d{4})(?:\/(qb|rb|wr|te))?\/?$/i):null;
- const selectedClass=isDraft?(new URLSearchParams(location.search).get("class")||routeDraft?.[1]):null;
+ const classYears=[...new Set([2027,2028,...recordedYears])].sort((a,b)=>b-a);
+ const routeDraft=isDraft?location.pathname.match(/^\/draft\/(all|\d{4})(?:\/(qb|rb|wr|te))?\/?$/i):null;
+ const selectedClass=isDraft?(routeDraft?.[1]?.toUpperCase()==="ALL"?"ALL":new URLSearchParams(location.search).get("class")||routeDraft?.[1]):null;
  if(routeDraft?.[2])position=routeDraft[2].toUpperCase();
  draftYearFilter=selectedClass==="ALL"||classYears.includes(Number(selectedClass))&&selectedClass!==null?selectedClass:"2027";
- if(isDraft)setTitle((draftYearFilter==="ALL"?"NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));
- const prospects=isDraft?D.prospects.map(g=>D.profiles.find(p=>p.player_key===g.player_key)||{player_key:g.player_key,name:g.name,pos:g.pos,team:"",college:""}):D.profiles;
+ if(isDraft)setTitle((draftYearFilter==="ALL"?"All-Time NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));
+ const prospects=isDraft?D.prospects.filter(g=>g.grade!=null&&Number.isFinite(Number(g.grade))).map(g=>({...D.profiles.find(p=>p.player_key===g.player_key),player_key:g.player_key,name:g.name,pos:g.pos})):D.profiles;
  window.BBB_DIR=prospects.slice();
  app.innerHTML='<section class="section bbb-directory-page"><div class="wrap">'+
- '<nav class="bbb-page-crumb" aria-label="Breadcrumb"><a href="/">Home</a> / '+(isDraft?'NFL Draft':'Player Database')+'</nav>'+section(isDraft?"PROSPECT SCOUTING":"THE PLAYER DATABASE",isDraft?(draftYearFilter==="ALL"?"NFL Draft Big Board":draftYearFilter+" NFL Draft "+(position==="ALL"?"Big Board":position+" Rankings")):"Player database",isDraft?"Original BBB prospect rankings and scouting reports. Select a class and position.":"Search NFL players and college prospects by name, school or team.")+
- (isDraft?'<div class="bbb-draft-class-bar"><div class="bbb-draft-class-heading"><span class="eyebrow">DRAFT CLASS ARCHIVE</span><p>Every class graded by Bobby’s Big Board, from '+esc(firstClass)+' through '+esc(lastClass)+'.</p></div><label class="bbb-draft-class-picker" for="draftClassFilter"><span>DRAFT CLASS</span><select id="draftClassFilter" aria-label="Select NFL Draft class">'+
-  classYears.map(year=>'<option value="'+year+'"'+(String(year)===draftYearFilter?' selected':'')+'>'+year+' NFL Draft'+(year===2028&&!D.prospects.some(g=>Number(g.year)===2028)?' · Coming Soon':'')+'</option>').join("")+
-  '<option value="ALL"'+(draftYearFilter==="ALL"?' selected':'')+'>All Draft Classes</option></select></label></div>':'')+
+ '<nav class="bbb-page-crumb" aria-label="Breadcrumb"><a href="/">Home</a> / '+(isDraft?'NFL Draft':'Player Database')+'</nav>'+section(isDraft?"PROSPECT SCOUTING":"THE PLAYER DATABASE",isDraft?(draftYearFilter==="ALL"?"All-Time NFL Draft Big Board":draftYearFilter+" NFL Draft "+(position==="ALL"?"Big Board":position+" Rankings")):"Player database",isDraft?"Original BBB prospect rankings and scouting reports. Select a class and position.":"Search NFL players and college prospects by name, school or team.")+
+ (isDraft?'<section class="bbb-class-archive"><div class="bbb-class-archive-head"><div><span class="eyebrow">BBB DRAFT ARCHIVE</span><h3>Browse every draft class</h3><p>Compare all recorded grades across years, or open an individual class.</p></div><span class="bbb-class-archive-total">'+prospects.length+' graded prospects</span></div><nav class="bbb-class-switcher" aria-label="Draft classes">'+['ALL',...classYears.map(String)].map(y=>{const count=prospects.filter(p=>y==='ALL'||String(P.get(p.player_key)?.year)===y).length;return '<a class="bbb-class-choice'+(y===draftYearFilter?' active':'')+'"'+(y===draftYearFilter?' aria-current="page"':'')+' href="/draft/'+(y==='ALL'?'all':y)+(position==='ALL'?'':'/'+position.toLowerCase())+'"><strong>'+(y==='ALL'?'All-Time Big Board':esc(y)+' Draft')+'</strong><small>'+count+' graded</small></a>'}).join('')+'</nav></section>':'')+
  '<div class="bbb-directory-controls"><input id="directorySearch" class="search" aria-label="Find player" placeholder="Search players, colleges, or teams…">'+
  '<div class="bbb-directory-filter-buttons"><button class="filter active" data-pos="ALL">All</button><button class="filter" data-pos="QB">QB</button><button class="filter" data-pos="RB">RB</button><button class="filter" data-pos="WR">WR</button><button class="filter" data-pos="TE">TE</button></div>'+
  '<label class="bbb-sortlabel">Sort <select id="directorySort"><option value="featured">Featured</option><option value="name">Name A–Z</option><option value="grade">Prospect grade</option><option value="draft-year">Draft class (newest)</option><option value="rank">Dynasty rank</option></select></label></div>'+
@@ -312,20 +310,7 @@ function directory(isDraft){
  q.addEventListener("input",ev=>{filter=ev.target.value.toLowerCase().trim();limit=40;draw()});
  document.getElementById("directorySort").value=window.BBB_SORT;
  document.getElementById("directorySort").addEventListener("change",ev=>{window.BBB_SORT=ev.target.value;limit=40;draw()});
- document.querySelectorAll("[data-pos]").forEach(btn=>{btn.classList.toggle("active",btn.dataset.pos===position);btn.addEventListener("click",()=>{position=btn.dataset.pos;limit=40;document.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("active",b===btn));if(isDraft&&draftYearFilter!=="ALL"){history.replaceState(history.state,"","/draft/"+draftYearFilter+(position==="ALL"?"":"/"+position.toLowerCase()));setTitle(draftYearFilter+" NFL Draft "+(position==="ALL"?"Big Board":position+" Rankings"));}draw()})});
- if(isDraft){
-   document.getElementById("draftClassFilter").addEventListener("change",event=>{
-     draftYearFilter=event.target.value;
-     limit=40;
-     // Keep draft-class selections bookmarkable without a page reload.
-     const next=new URL(location.href);
-     next.pathname=draftYearFilter==="ALL"?"/draft":"/draft/"+draftYearFilter+(position==="ALL"?"":"/"+position.toLowerCase());
-     next.searchParams.delete("class");if(draftYearFilter==="ALL")next.searchParams.set("class","ALL");
-     history.replaceState(history.state,"",next.pathname+next.search+next.hash);
-     setTitle((draftYearFilter==="ALL"?"NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));
-     draw();
-   });
- }
+ document.querySelectorAll("[data-pos]").forEach(btn=>{btn.classList.toggle("active",btn.dataset.pos===position);btn.addEventListener("click",()=>{position=btn.dataset.pos;limit=40;document.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("active",b===btn));if(isDraft){const path="/draft/"+(draftYearFilter==="ALL"?"all":draftYearFilter)+(position==="ALL"?"":"/"+position.toLowerCase());history.replaceState(history.state,"",path);setTitle((draftYearFilter==="ALL"?"All-Time NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings"));app.querySelectorAll(".bbb-class-choice").forEach(link=>{link.href=link.href.replace(/\/(qb|rb|wr|te)\/?$/i,"")+(position==="ALL"?"":"/"+position.toLowerCase())})}draw()})});
  document.getElementById("loadMore").addEventListener("click",()=>{limit+=40;draw()});draw();
 }
 function draw(){
@@ -346,10 +331,10 @@ function draw(){
  const sort=window.BBB_SORT;
  rows.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name):sort==="rank"?rank(a)-rank(b)||a.name.localeCompare(b.name):sort==="grade"?grade(b)-grade(a)||a.name.localeCompare(b.name):sort==="draft-year"?Number(P.get(b.player_key)?.year||0)-Number(P.get(a.player_key)?.year||0)||grade(b)-grade(a)||a.name.localeCompare(b.name):featured(b)-featured(a)||grade(b)-grade(a)||a.name.localeCompare(b.name));
  document.getElementById("resultCount").textContent=rows.length+" "+(rows.length===1?"player":"players")+(isDraftMode&&draftYearFilter!=="ALL"?" · "+draftYearFilter+" class":"")+" found";
- if(isDraftMode){const heading=app.querySelector(".sectionHead h2");if(heading)heading.textContent=(draftYearFilter==="ALL"?"NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings");}
+ if(isDraftMode){const heading=app.querySelector(".sectionHead h2");if(heading)heading.textContent=(draftYearFilter==="ALL"?"All-Time NFL Draft":draftYearFilter+" NFL Draft")+(position==="ALL"?" Big Board":" "+position+" Rankings");}
  const context=document.getElementById("draftClassContext");
- if(context)context.textContent=isDraftMode?(draftYearFilter==="ALL"?"All recorded BBB draft evaluations":rows.length?"Graded evaluations · "+draftYearFilter+" NFL Draft":"Scouting grades coming soon · "+draftYearFilter+" NFL Draft"):(sort==="featured"?"Featured · published scouting reports and film first":sort==="draft-year"?"Newest NFL Draft classes first":"Grades shown only when recorded in BBB");
- document.getElementById("directoryCards").innerHTML=rows.length?(isDraftMode?(()=>{const ranks=draftBoardRanks(D.prospects);return rows.slice(0,limit).map(p=>draftBoardRow(p,ranks.get(p.player_key))).join("")})():rows.slice(0,limit).map(playerCard).join("")):'<div class="empty">'+
+ if(context)context.textContent=isDraftMode?(draftYearFilter==="ALL"?"All classes · ranked by recorded BBB grade":rows.length?"Graded evaluations · "+draftYearFilter+" NFL Draft":"Scouting grades coming soon · "+draftYearFilter+" NFL Draft"):(sort==="featured"?"Featured · published scouting reports and film first":sort==="draft-year"?"Newest NFL Draft classes first":"Grades shown only when recorded in BBB");
+ document.getElementById("directoryCards").innerHTML=rows.length?(isDraftMode?(()=>{const ranks=draftBoardRanks(D.prospects,draftYearFilter==="ALL");return rows.slice(0,limit).map(p=>draftBoardRow(p,ranks.get(p.player_key))).join("")})():rows.slice(0,limit).map(playerCard).join("")):'<div class="empty">'+
   (isDraftMode&&draftYearFilter==="2028"&&!filter&&position==="ALL"?"2028 scouting is coming. The class is ready for player grades and breakdowns as they are added.":
    isDraftMode&&draftYearFilter!=="ALL"&&!filter&&position==="ALL"?"No grades are recorded for the "+esc(draftYearFilter)+" NFL Draft class yet.":
    "No matching players. Try another search.")+'</div>';
@@ -502,7 +487,7 @@ async function load(){
   // The member iframe and dynasty tools already load their own data.
   let path=decodeURIComponent(location.pathname).replace(/\/+$/,"")||"/";
   const staticDraft=app.querySelector("[data-bbb-static-draft]");
-  if(/^\/draft\/\d{4}(?:\/(qb|rb|wr|te))?$/.test(path))path="/draft";
+  if(/^\/draft\/(?:all|\d{4})(?:\/(qb|rb|wr|te))?$/.test(path))path="/draft";
   const legacyPaths={"/rankings":"/dynasty/rankings","/rookies":"/dynasty/rookies","/prospects":"/draft","/trade":"/dynasty/trade","/compare":"/dynasty/compare","/movers":"/dynasty/movers","/updates":"/dynasty/updates"};
   const authCallbackHash=path==="/"&&/(?:^#|&)(?:access_token|error|error_description)=/.test(location.hash);
   if(authCallbackHash){history.replaceState(history.state,"","/account"+location.search+location.hash);path="/account"}
@@ -569,7 +554,7 @@ async function load(){
     queries=[
       query("profiles","site_profiles",slimProfiles+"&order=name.asc&limit=1000"),
       query("ranks","site_dynasty",fullRanks+"&order=rank.asc&limit=500"),
-      query("prospects","site_prospects",slimProspects+"&limit=300")
+      query("prospects","site_prospects",slimProspects+"&order=year.desc,grade.desc,player_key.asc&limit=1000")
     ];
   }else{
     // Home and prospect directories require the lightweight shared listing
@@ -577,7 +562,7 @@ async function load(){
     queries=[
       query("profiles","site_profiles",slimProfiles+"&order=name.asc&limit=1000"),
       query("ranks","site_dynasty",slimRanks+"&order=rank.asc&limit=500"),
-      query("prospects","site_prospects",slimProspects+"&limit=300"),
+      query("prospects","site_prospects",slimProspects+"&order=year.desc,grade.desc,player_key.asc&limit=1000"),
       query("videos","bbb_youtube_videos",videoFields+"&order=published_at.desc&limit=250"),
       query("films","site_bbb_film_catalog",filmFields+"&order=created_at.desc&limit=500"),
       ...(path==="/"?[query("movers","site_movers","select=player_key,name,pos,team,current_rank,bbb_move_7d&order=bbb_move_7d.desc&limit=30")]:[])
@@ -629,7 +614,7 @@ if(path==="/players")directory(false);else if(path==="/draft"){if(!D.prospects.l
 // Keep internal navigation in this document; full reloads discard the scouting
 // app, re-download styles/scripts, and restart every view.
 function localRoute(path){
-  return path==="/"||path==="/players"||path==="/draft"||/^\/draft\/\d{4}(?:\/(qb|rb|wr|te))?\/?$/.test(path)||path==="/film"||path==="/tools"||
+  return path==="/"||path==="/players"||path==="/draft"||/^\/draft\/(?:all|\d{4})(?:\/(qb|rb|wr|te))?\/?$/.test(path)||path==="/film"||path==="/tools"||
     path==="/dynasty"||path.startsWith("/scouting/")||
     /^\/dynasty\/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)\/?$/.test(path)||
     /^\/(account|plus|watchlist|stats|terms|privacy|billing)\/?$/.test(path);
