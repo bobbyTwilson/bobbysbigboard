@@ -497,3 +497,59 @@ body>header .bbb-mobile-menu-toggle{display:none!important}
 @media(max-width:1050px){.sp-guide-overview .sp-guide-main{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.sp-guide-duo,.sp-guide-outlook-grid{grid-template-columns:1fr}.sp-guide-overview .sp-guide-top{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
 @media(max-width:800px){.sp-guide-overview .sp-guide-top,.sp-guide-overview .sp-guide-main{grid-template-columns:1fr}.sp-guide-duo,.sp-guide-outlook-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-guide-overview .sp-guide-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-guide-overview .sp-guide-board .sp-editorial-rank>a{width:auto}}
 @media(max-width:580px){.sp-guide-overview .sp-guide-top{gap:12px;margin-bottom:20px}.sp-guide-overview .sp-guide-verdict,.sp-guide-overview .sp-guide-board{padding:17px}.sp-guide-overview .sp-guide-main{gap:18px}.sp-guide-duo,.sp-guide-outlook-grid,.sp-guide-overview .sp-guide-metrics,.sp-guide-main:has(>.sp-guide-editorial:empty) .sp-guide-metrics{grid-template-columns:1fr}.sp-guide-overview .sp-guide-duo .sp-guide-card,.sp-guide-overview .sp-guide-outlook-grid .sp-guide-card,.sp-guide-overview .sp-guide-metrics .sp-v7-card{padding:16px}.sp-guide-sectionhead h2{font-size:20px!important}}
+
+/* Shared profile tab design — the same editorial palette as the approved overview. */
+.sp-profile .sp-tabs{gap:7px;align-items:stretch;padding:6px 0 10px;margin:21px 0 23px;border-bottom:1px solid #355343}
+.sp-profile .sp-tabs .sp-tab{flex:1 0 auto;min-height:43px;padding:11px 16px;border:1px solid transparent;border-radius:7px;color:#b9cfbd;background:transparent;font-size:13px;font-weight:750;text-align:center}
+.sp-profile .sp-tabs .sp-tab:hover{background:#173425;color:#f2f7ee}
+.sp-profile .sp-tabs .sp-tab.active{background:#21472f;border-color:#51845d;color:#e5f8e7;box-shadow:inset 0 -2px #82d6a0}
+.sp-tab-workspace{display:grid;gap:16px;min-width:0}
+.sp-tab-hero{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:23px 25px;border:1px solid #42654d;border-left:3px solid #7bd3a0;border-radius:12px;background:linear-gradient(110deg,#1b3b29,#10271c)}
+.sp-tab-hero h2{font-size:clamp(25px,3vw,34px);line-height:1.15;letter-spacing:-.045em;color:#edf5ed;margin:6px 0 7px}
+.sp-tab-hero p{color:#c3d5c6;font-size:14px;margin:0;line-height:1.6}
+.sp-tab-action{display:inline-flex;align-items:center;padding:9px 13px;border:1px solid #537c5b;border-radius:7px;color:#b7ebc5;background:#1d3a28;font-size:12px;font-weight:800;margin-top:13px}
+.sp-tab-action:hover{background:#315a3b;color:#fff}
+.sp-tab-hero-facts{display:flex;gap:12px;align-items:stretch;flex-shrink:0}
+.sp-tab-hero-facts>div{min-width:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border-radius:8px;background:#142b1d;border:1px solid #41624a;padding:12px 16px}
+.sp-tab-hero-facts>.sp-guide-score{background:#33472b;border-color:#899354;color:#e5edb4}
+.sp-tab-hero-facts>div>strong{font-size:28px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.04em}
+.sp-tab-hero-facts>div>span{font-size:9px;letter-spacing:.09em;font-weight:800;color:#b4ccae}
+.sp-tab-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.sp-tab-card{background:#13291e;border:1px solid #365744;border-radius:11px;padding:18px 20px;min-width:0}
+.sp-tab-card-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid #2d4b37}
+.sp-tab-card-head h3{font-size:17px;letter-spacing:-.025em;line-height:1.2;color:#e2efe1;margin:0}
+.sp-tab-card-head>span{font-size:11px;color:#9db7a2;white-space:nowrap}
+.sp-grade-group .sp-grading-list{grid-template-columns:1fr;gap:14px}
+.sp-grade-context .sp-grading-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sp-grade-group .sp-grade-track,.sp-grade-context .sp-grade-track{height:7px;background:#294738}
+.sp-grade-group .sp-grade-text strong,.sp-grade-context .sp-grade-text strong{color:#9ce3b1;font-variant-numeric:tabular-nums}
+.sp-grade-context{border-color:#6a704c;background:#242e21}
+.sp-tab-footnote{font-size:12px;color:#9eb7a4;line-height:1.6;margin:0}
+.sp-tab-empty{padding:20px;border:1px solid #365744;border-radius:9px;background:#12251b;color:#bfd0c0;font-size:14px;line-height:1.6}
+.sp-tab-empty p{margin:0}
+.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel{background:#11271b;border:1px solid #365744;border-radius:12px;box-shadow:none;padding:22px 24px}
+.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel-head{padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid #2b4a37}
+.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel-head h2{font-size:clamp(23px,2.5vw,30px);letter-spacing:-.04em}
+.sp-profile .sp-athletic-provenance{border-color:#48654e;background:#1d3425}
+.sp-profile .sp-physical .sp-detail{background:#1a3526;border-color:#466b4e;border-radius:9px;padding:15px;min-height:78px}
+.sp-profile .sp-athletic-chart{gap:14px;align-items:start}
+.sp-profile .sp-athletic-row{padding:16px;border:1px solid #385b44;border-radius:9px;background:#152e20}
+.sp-profile .sp-movement{border-top:1px solid #365744;padding-top:19px;margin-top:20px}
+.sp-profile .sp-tab-disclosure{border:1px solid #3c6048;background:#11271b;border-radius:11px;overflow:hidden}
+.sp-tab-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;list-style:none;padding:18px 22px;background:#173224}
+.sp-tab-disclosure>summary::-webkit-details-marker{display:none}
+.sp-tab-disclosure>summary h3{margin:4px 0 0;font-size:21px;color:#edf5ed;letter-spacing:-.03em}
+.sp-tab-disclosure-icon{font-size:25px;color:#b1e6bd;line-height:1}
+.sp-tab-disclosure[open] .sp-tab-disclosure-icon{transform:rotate(45deg)}
+.sp-tab-disclosure-body{padding:20px 22px;border-top:1px solid #385b44}
+.sp-tab-disclosure .sp-advanced-grid{gap:10px}
+.sp-tab-disclosure .sp-adv-metric{background:#183324;border-color:#42654c}
+.sp-tab-disclosure .sp-adv-heading h2{font-size:23px}
+.sp-tab-workspace .sp-history-panel{margin:0}
+.sp-tab-workspace .sp-dyn-rank{background:linear-gradient(135deg,#294c32,#183424);border-color:#557b54}
+.sp-tab-workspace .sp-dyn-stat{background:#193426;border-color:#3d624a}
+.sp-profile .bbb-film-profile-layout.bbb-film-single{grid-template-columns:minmax(0,1fr);max-width:1000px;margin:0 auto}
+.sp-profile .bbb-film-profile-layout.bbb-film-single .bbb-film-screen{width:100%}
+.sp-profile .bbb-film-profile-rail{align-self:start;border-color:#385b44;background:#142b1f;border-radius:10px}
+@media(max-width:780px){.sp-tab-card-grid{grid-template-columns:1fr}.sp-profile .sp-tabs .sp-tab{flex:0 0 auto}.sp-tab-hero{flex-wrap:wrap;padding:19px}.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel{padding:18px}}
+@media(max-width:530px){.sp-tab-hero-facts{width:100%;flex:1}.sp-tab-hero-facts>div{flex:1;min-width:0;padding:10px}.sp-tab-card,.sp-tab-disclosure-body{padding:15px}.sp-tab-disclosure>summary{padding:16px}.sp-grade-context .sp-grading-list{grid-template-columns:1fr}.sp-profile .sp-tabs .sp-tab{padding:10px 12px;font-size:12px}.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel{padding:15px}}

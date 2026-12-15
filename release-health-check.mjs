@@ -274,6 +274,28 @@ assert(!ungraded.includes('Grade breakdown')&&!ungraded.includes('Trait breakdow
 
 assert(!home.includes('data-nav="plus"'),'paid membership still in public navigation');
 new Function(profileJs);new Function(intelJs);
+
+assert(!profileJs.includes('data-tab="dna"')&&!profileJs.includes('data-content="dna"'),'redundant DNA tab returned');
+assert(!profileJs.includes('data-tab="advanced"')&&!profileJs.includes('data-tab="history"'),'redundant tabs returned');
+contains(profileJs,['spAdvancedDisclosure','data-content="stats"','data-content="dynasty"','rankHistoryPanel()','if(tab==="film")bindFilm()','tab==="dna"','tab==="advanced"','tab==="history"'],'six tabs and legacy deep links');
+const tabButtons=[...profileJs.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]);
+assert(tabButtons.join(',')==='overview,traits,athletic,film,stats,dynasty','profile must expose six distinct tabs');
+const gradeTestWindow={};
+runInNewContext(await get('scouting-dna-lab.js'),{window:gradeTestWindow},{timeout:1000});
+const gradeBody=profileJs.slice(profileJs.indexOf(' const {app,p,r,g,a,s,sample'),profileJs.indexOf(' const film=()=>'));
+const gradeMarkup=runInNewContext('(function(ctx){'+gradeBody+'return grading()})({p:{player_key:"test",name:"Test",pos:"WR"},g:{grade:79.5,traits:{Speed:8.5,Catching:4,"Route Running (10)":4,"Projected Draft Capital":3,Analytics:8,"Missing Grade":null}},esc:escapeHtml,setTitle:()=>{}})',{window:gradeTestWindow,escapeHtml},{timeout:1000});
+contains(gradeMarkup,['Movement &amp; Burst','Ball Skills &amp; Creation','Evaluation context','79.5','8.5','Route Running','/ 10','Projected Draft Capital','Analytics','/dynasty/compare?left=test'],'grouped grades preserve source data');
+assert(!gradeMarkup.includes('Missing Grade'),'missing grade incorrectly interpreted as zero');
+assert(gradeMarkup.split('Projected Draft Capital').length===3,'context trait should render once with accessible meter label');
+const tabStyle=await get('scouting-styles.css');
+contains(tabStyle,['.sp-tab-card-grid','.sp-tab-disclosure','.sp-profile .bbb-film-profile-layout.bbb-film-single','.sp-profile .sp-tabs .sp-tab.active'],'consistent profile tab design');
+const profileFilmWindow={};
+runInNewContext(await get('scouting-film-room-v1.js'),{window:profileFilmWindow},{timeout:1000});
+const oneVideo=profileFilmWindow.BBB_FILM_ROOM.profileMarkup([{video_id:'abc123def45',title:'Test film'}],{name:'Test'},escapeHtml);
+assert(oneVideo.includes('bbb-film-single')&&!oneVideo.includes('bbb-film-profile-rail'),'one video should not have a filler sidebar');
+const noVideo=profileFilmWindow.BBB_FILM_ROOM.profileMarkup([],{name:'Test'},escapeHtml);
+contains(noVideo,['No published breakdown','href="/film"'],'film empty state');
+
 const notebookMigration=await readFile('supabase/migrations/20261111171600_bbb_plus_film_notebook_public_boundary.sql','utf8');
 contains(notebookMigration,['REVOKE SELECT ON TABLE public.prospect_grades','GRANT SELECT ('],'source-data access hardening remains intact');
 new Function(scoutingJs);

@@ -271,16 +271,13 @@ function playlistItem(video,index,esc){
  '<strong>'+esc(video.title)+'</strong>'+(mustWatchExternally(video.video_id)?'<span class="bbb-film-external-label">YouTube only</span>':'')+'</span></button>';
 }
 function profileMarkup(videos,player,esc){
- if(!videos.length)return '<div class="sp-panel"><div class="sp-panel-head"><div><div class="sp-kicker">BBB FILM ROOM</div><h2>Film & scouting notes.</h2></div></div><div class="sp-no-data">No public film breakdown linked to '+esc(player.name)+' yet.</div></div>';
+ if(!videos.length)return '<div class="sp-panel"><div class="sp-panel-head"><div><div class="sp-kicker">BBB FILM ROOM</div><h2>Film room</h2></div></div><div class="sp-tab-empty"><p>No published breakdown is linked to '+esc(player.name)+' yet.</p><a class="sp-tab-action" href="/film">Explore the Film Room →</a></div></div>';
  const multi=videos.length>1;
- return '<div class="sp-panel bbb-film-profile" data-bbb-profile-film><div class="sp-panel-head"><div><div class="sp-kicker">PLAYER FILM STUDIES</div><h2>Watch '+esc(player.name)+' on film.</h2><p>Watch the full breakdown here. Switch between studies without leaving this profile.</p></div><span class="bbb-film-profile-count">'+videos.length+' VIDEO'+(multi?'S':'')+'</span></div>'+
- '<div class="bbb-film-profile-layout">'+
+ return '<div class="sp-panel bbb-film-profile" data-bbb-profile-film><div class="sp-panel-head"><div><div class="sp-kicker">PLAYER FILM STUDIES</div><h2>Film room</h2><p>Published BBB breakdowns of '+esc(player.name)+'.</p></div><span class="bbb-film-profile-count">'+videos.length+' VIDEO'+(multi?'S':'')+'</span></div>'+
+ '<div class="bbb-film-profile-layout'+(multi?"":" bbb-film-single")+'">'+
  '<div class="bbb-film-profile-main"><div class="bbb-film-screen" data-film-screen></div><div class="bbb-film-stage-info" data-film-info></div></div>'+
- '<aside class="bbb-film-profile-rail">'+
- (multi?'<div class="bbb-film-rail-label">MORE FILM ON '+esc(player.name.toUpperCase())+'</div><div class="bbb-film-queue" role="group" aria-label="Select a '+esc(player.name)+' film breakdown">'+videos.map((v,i)=>playlistItem(v,i,esc)).join('')+'</div>':
- '<div class="bbb-film-rail-label">PLAYER FILM COLLECTION</div><h3>One breakdown. More to come.</h3><p>This film study is linked to '+esc(player.name)+"'s scouting report. Any future videos you publish for this player will be added here automatically.</p>"+
- '<a class="bbb-film-rail-link" href="/film">Explore all BBB film →</a>')+
- '</aside></div></div>';
+ (multi?'<aside class="bbb-film-profile-rail"><div class="bbb-film-rail-label">PLAYER FILM COLLECTION</div><div class="bbb-film-queue" role="group" aria-label="Select a '+esc(player.name)+' film breakdown">'+videos.map((v,i)=>playlistItem(v,i,esc)).join('')+'</div></aside>':'')+
+ '</div></div>';
 }
 function bindProfile(app,videos,esc){
  const root=app.querySelector("[data-bbb-profile-film]");
