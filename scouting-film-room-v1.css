@@ -188,3 +188,15 @@
 .bbb-film-sort:focus-visible{outline:3px solid #a5d7ac;outline-offset:2px}
 .bbb-film-results{margin:-5px 0 14px;color:#b3cdb6;font-size:12px;line-height:1.6}
 @media(max-width:650px){.bbb-film-library-actions{justify-content:stretch;flex-basis:100%}.bbb-film-library-actions .bbb-film-search{flex:1 1 180px}.bbb-film-sort{min-width:115px}}
+
+/* Distinct NFL and college editions; shared BBB editorial identity. */
+.bbb-film-room[data-film-edition] .bbb-film-header{padding:25px 28px;margin-bottom:15px;border:1px solid #42664c;border-left:4px solid #8dcda1;border-radius:12px;background:linear-gradient(110deg,#1b3b29,#10271c)}
+.bbb-film-room[data-film-edition] .bbb-film-header h1{font-size:clamp(32px,4.1vw,54px);margin:8px 0 12px}
+.bbb-film-room[data-film-edition="prospect"] .bbb-film-header{border-color:#777a50;border-left-color:#ddc58b;background:linear-gradient(110deg,#343c28,#14291e)}
+.bbb-film-room[data-film-edition="prospect"] .bbb-film-header .eyebrow{color:#e6cf9b}
+.bbb-film-edition-nav{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px;padding:0}
+.bbb-film-edition-nav .bbb-film-filter{min-height:40px}
+.bbb-film-edition-link{display:inline-flex;color:#afe3bc;font-size:12px;font-weight:750;margin-top:16px;align-self:start}
+.bbb-film-room[data-film-edition="prospect"] .bbb-film-edition-link{color:#ead49c}
+.bbb-film-room[data-film-edition="prospect"] .bbb-film-stage-side{background:linear-gradient(135deg,#303b27,#15291b)}
+@media(max-width:650px){.bbb-film-room[data-film-edition] .bbb-film-header{padding:20px 16px}.bbb-film-room[data-film-edition] .bbb-film-header h1{font-size:33px}.bbb-film-edition-nav .bbb-film-filter{min-height:38px}.bbb-film-edition-link{grid-column:1/-1}}
