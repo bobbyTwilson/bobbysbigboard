@@ -553,3 +553,28 @@ body>header .bbb-mobile-menu-toggle{display:none!important}
 .sp-profile .bbb-film-profile-rail{align-self:start;border-color:#385b44;background:#142b1f;border-radius:10px}
 @media(max-width:780px){.sp-tab-card-grid{grid-template-columns:1fr}.sp-profile .sp-tabs .sp-tab{flex:0 0 auto}.sp-tab-hero{flex-wrap:wrap;padding:19px}.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel{padding:18px}}
 @media(max-width:530px){.sp-tab-hero-facts{width:100%;flex:1}.sp-tab-hero-facts>div{flex:1;min-width:0;padding:10px}.sp-tab-card,.sp-tab-disclosure-body{padding:15px}.sp-tab-disclosure>summary{padding:16px}.sp-grade-context .sp-grading-list{grid-template-columns:1fr}.sp-profile .sp-tabs .sp-tab{padding:10px 12px;font-size:12px}.sp-profile .sp-tab-content:not([data-content="overview"]) .sp-panel{padding:15px}}
+
+/* College production: source-backed season tables, distinct from NFL statistics. */
+.sp-college-latest{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;padding:20px 22px;border:1px solid #456b4d;border-left:3px solid #86d3a2;border-radius:11px;background:linear-gradient(110deg,#1d3c2a,#11271c)}
+.sp-college-latest-title h3{font-size:24px;letter-spacing:-.035em;color:#eaf3e8;margin:5px 0;line-height:1.2}
+.sp-college-latest-title>span:last-child{color:#b8cdb8;font-size:11px;font-weight:700}
+.sp-college-tiles{display:flex;gap:9px;flex-wrap:wrap}
+.sp-college-tiles>div{min-width:112px;padding:12px 15px;border:1px solid #507456;background:#203a27;border-radius:8px;display:flex;flex-direction:column;gap:5px}
+.sp-college-tiles strong{font-size:26px;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#d9edba;line-height:1}
+.sp-college-tiles span{color:#b4cdb7;font-size:11px}
+.sp-college-card{padding:18px 20px}
+.sp-college-table-wrap{overflow-x:auto;scrollbar-width:thin}
+.sp-college-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sp-college-table th,.sp-college-table td{padding:12px 11px;border-bottom:1px solid #2b4937;text-align:right;color:#d9e9dd}
+.sp-college-table thead th{font-size:10px;letter-spacing:.06em;color:#a6c2ac;text-transform:uppercase;background:#192f22}
+.sp-college-table th:first-child,.sp-college-table td:nth-child(2),.sp-college-table th:nth-child(2){text-align:left}
+.sp-college-table tbody th{font-weight:800;color:#dbefce}
+.sp-college-table td:nth-child(2){font-weight:650;color:#edf5ed}
+.sp-college-table td:nth-child(2) small{display:block;color:#9db8a4;font-size:10px;margin-top:2px;font-weight:500}
+.sp-college-table tbody tr:last-child>*{border-bottom:0}
+.sp-college-table tr.sp-college-current{background:#1d3827}
+.sp-college-source{padding:13px 3px;color:#abc1af;font-size:12px;line-height:1.65}
+.sp-college-source p{margin:0 0 7px}
+.sp-college-source>div{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.sp-college-source a{color:#a9e5b6;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.sp-college-latest{padding:16px}.sp-college-tiles{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.sp-college-tiles>div{min-width:0;padding:9px}.sp-college-tiles strong{font-size:21px}.sp-college-card{padding:13px}.sp-college-table th,.sp-college-table td{padding:10px 9px}}
