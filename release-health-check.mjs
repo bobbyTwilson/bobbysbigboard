@@ -340,6 +340,15 @@ contains(scoutingOverviewCss,['.sp-overview-v7 .sp-v7-report .sp-report','white-
 const filmRoomJs=await get('scouting-film-room-v1.js');
 contains(filmRoomJs,["['all','All Breakdowns']","data-film-sort","category=\"all\"","data-film-search"],'complete Film Room library filters');
 new Function(filmRoomJs);
+
+const editionStart=filmRoomJs.indexOf('function filmEdition(category)'),editionEnd=filmRoomJs.indexOf('function render(app',editionStart);
+assert(editionStart>=0&&editionEnd>editionStart,'film edition helpers missing');
+const editionFixture=runInNewContext(filmRoomJs.slice(editionStart,editionEnd)+'\n({nfl:filmEditionHeader("nfl",esc),college:filmEditionHeader("prospect",esc),all:filmEditionHeader("all",esc),selected:filmsForCategory([{category:"nfl",video_id:"n"},{category:"prospect",video_id:"c"}],"prospect")})',{esc:escapeHtml},{timeout:1000});
+contains(editionFixture.nfl,['NFL Film Room','Rookie and veteran'],'NFL edition headline');
+contains(editionFixture.college,['College Film Room','NFL projection'],'college edition headline');
+assert(editionFixture.nfl!==editionFixture.college&&editionFixture.selected.length===1&&editionFixture.selected[0].video_id==="c",'film editions must be distinct and category scoped');
+contains(filmRoomJs,['attach(root,filmsForCategory(videos,category),fromUrl','controller.setList(filmsForCategory(videos,category))','watchNextMarkup(filmsForCategory(videos,category),selected,esc,category)','data-film-edition-header','url.searchParams.delete("video")'],'featured film and related studies follow active edition');
+
 // New public films must appear on the next visit, even if the same browser tab
 // previously loaded a pre-publication Film Room catalog.
 const coreJs=await get('bbb-core.js');
