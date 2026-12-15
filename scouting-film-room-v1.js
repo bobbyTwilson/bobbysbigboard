@@ -199,9 +199,9 @@ function relatedFilms(videos,current){
   .sort((a,b)=>score(b)-score(a)||Date.parse(b.published_at||0)-Date.parse(a.published_at||0))
   .slice(0,3);
 }
-function watchNextMarkup(videos,current,esc){
+function watchNextMarkup(videos,current,esc,category="all"){
  const choices=relatedFilms(videos,current);
- return choices.map(v=>'<a class="bbb-film-next-card" href="/film?video='+encodeURIComponent(v.video_id)+'" aria-label="Watch '+esc(v.title)+'">'+
+ return choices.map(v=>'<a class="bbb-film-next-card" href="/film?video='+encodeURIComponent(v.video_id)+(category!=="all"?'&amp;category='+encodeURIComponent(category):'')+'" aria-label="Watch '+esc(v.title)+'">'+
   '<img loading="lazy" src="'+thumb(v.video_id)+'" alt=""><span><small>'+esc(v.player_name)+' · '+esc(v.category_label)+'</small>'+
   '<strong>'+esc(v.title)+'</strong><em>Watch breakdown →</em></span></a>').join('');
 }
@@ -244,7 +244,7 @@ function render(app,videos,ctx){
  const root=app.querySelector("[data-bbb-film-root]");
  const controller=attach(root,filmsForCategory(videos,category),fromUrl,esc,profileLink,false,selected=>{
   const target=app.querySelector("[data-film-next]");
-  if(target)target.innerHTML=watchNextMarkup(filmsForCategory(videos,category),selected,esc)||'<p class="bbb-film-next-empty">More studies will appear here as new film is published.</p>';
+  if(target)target.innerHTML=watchNextMarkup(filmsForCategory(videos,category),selected,esc,category)||'<p class="bbb-film-next-empty">More studies will appear here as new film is published.</p>';
  });
  // Film tiles are located outside the playback panel, so forward selection explicitly.
  const library=app.querySelector("[data-film-library]");
