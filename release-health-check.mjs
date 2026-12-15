@@ -275,6 +275,16 @@ assert(!ungraded.includes('Grade breakdown')&&!ungraded.includes('Trait breakdow
 assert(!home.includes('data-nav="plus"'),'paid membership still in public navigation');
 new Function(profileJs);new Function(intelJs);
 
+contains(profileJs,['bbb_college_season_stats','collegeStatsMarkup(records)','COLLEGE PRODUCTION','Loading college season statistics'],'college production query and tab');
+const collegeRenderer=profileJs.slice(profileJs.indexOf(' const collegeStatsMarkup=records=>'),profileJs.indexOf(' const statsUI=()=>'));
+const collegeRows=[{season:2026,school_name:'New School',level:'FBS',category:'receiving',stats:{receptions:94,receivingYards:1572,receivingTouchdowns:20},source_name:'ESPN',source_url:'https://www.espn.com/college-football/player/stats/_/id/5079720',verified_on:'2026-12-15'},{season:2025,school_name:'Old School',level:'JUCO',category:'receiving',stats:{receptions:6,receivingYards:43},source_name:'USC Athletics',source_url:'https://usctrojans.com/sports/football/roster/waymond-jordan/18728'},{season:2026,school_name:'New School',level:'FBS',category:'rushing',stats:{rushingAttempts:2,rushingYards:7,rushingTouchdowns:0}}];
+const collegeFixture=runInNewContext('(function(){'+collegeRenderer+'return collegeStatsMarkup(rows)})()',{p:{pos:'WR'},esc:escapeHtml,rows:collegeRows},{timeout:1000});
+contains(collegeFixture,['Latest'.toUpperCase()+' RECORDED SEASON','1,572','94','2025','Old School','New School','JUCO','Receiving','Rushing','<td>—</td>','<td>0</td>','Verified 2026-12-15'],'college statistics with transfers, missing values and provenance');
+const emptyCollege=runInNewContext('(function(){'+collegeRenderer+'return collegeStatsMarkup([])})()',{p:{pos:'QB'},esc:escapeHtml},{timeout:1000});
+assert(emptyCollege.includes('not been imported'),'unavailable college stats should be explicit');
+contains(await get('scouting-styles.css'),['.sp-college-latest','.sp-college-table-wrap','.sp-college-source'],'college stats styling');
+
+
 assert(!profileJs.includes('data-tab="dna"')&&!profileJs.includes('data-content="dna"'),'redundant DNA tab returned');
 assert(!profileJs.includes('data-tab="advanced"')&&!profileJs.includes('data-tab="history"'),'redundant tabs returned');
 contains(profileJs,['spAdvancedDisclosure','data-content="stats"','data-content="dynasty"','rankHistoryPanel()','if(tab==="film")bindFilm()','tab==="dna"','tab==="advanced"','tab==="history"'],'six tabs and legacy deep links');

@@ -70,8 +70,34 @@ window.BBB_PROFILE_V5 = async function(ctx){
  };
  const film=()=>window.BBB_FILM_ROOM.profileMarkup(videos,p,esc)+
   (sample?.clips?.length?'<div class="sp-panel sp-film-notes" style="margin-top:15px"><div class="sp-kicker">EDITORIAL NOTEBOOK</div><h3>Selected play observations <span>Draft only</span></h3><p class="sp-caption">These notes have not been published as a final scouting evaluation.</p>'+sample.clips.map((clip,i)=>'<div class="sp-film-clip"><span>PLAY '+(i+1)+' · '+esc(clip[0])+'</span><strong>'+esc(clip[1])+'</strong><p>'+esc(clip[2])+'</p></div>').join('')+'</div>':'');
- const emptyStats=()=>'<div class="sp-no-data">No NFL statistics are recorded yet for this player. Draft prospects will receive an NFL game log once they enter the league.</div>';
- const statsUI=()=>'<div class="sp-panel"><div class="sp-panel-head"><div><div class="sp-kicker">ON-FIELD PRODUCTION</div><h2>Stats &amp; logs</h2><p>Career production, weekly game logs and advanced NFL metrics.</p></div></div><div id="spStats">'+(isProspect?emptyStats():'Loading recorded NFL seasons…')+'</div><div id="spWeeks"></div></div>';
+ const emptyStats=()=>'<div class="sp-no-data">No NFL statistics are recorded for this player yet.</div>';
+ const collegeStatsMarkup=records=>{
+  const rows=(Array.isArray(records)?records:[]).filter(x=>x&&Number.isInteger(Number(x.season))&&x.stats&&typeof x.stats==='object');
+  if(!rows.length)return '<div class="sp-tab-empty">College season statistics have not been imported for this prospect yet.</div>';
+  const config={
+   passing:{title:"Passing",cols:[["GP","gamesPlayed"],["CMP","completions"],["ATT","passingAttempts"],["CMP%","completionPct",1],["YDS","passingYards"],["Y/A","yardsPerPassAttempt",1],["TD","passingTouchdowns"],["INT","interceptions"],["LNG","longPassing"],["SACK","sacks"],["RTG","QBRating",1]]},
+   rushing:{title:"Rushing",cols:[["GP","gamesPlayed"],["CAR","rushingAttempts"],["YDS","rushingYards"],["YPC","yardsPerRushAttempt",1],["TD","rushingTouchdowns"],["LNG","longRushing"]]},
+   receiving:{title:"Receiving",cols:[["GP","gamesPlayed"],["REC","receptions"],["YDS","receivingYards"],["Y/R","yardsPerReception",1],["TD","receivingTouchdowns"],["LNG","longReception"]]}
+  };
+  const order=p.pos==="QB"?["passing","rushing","receiving"]:p.pos==="RB"?["rushing","receiving","passing"]:["receiving","rushing","passing"];
+  const numeric=v=>typeof v==="number"&&Number.isFinite(v);
+  const fmt=(v,d=0)=>numeric(v)?v.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";
+  const table=kind=>{
+   const list=rows.filter(x=>x.category===kind).sort((a,b)=>Number(b.season)-Number(a.season)||String(a.school_name).localeCompare(String(b.school_name)));
+   if(!list.length)return "";
+   const cfg=config[kind],cols=cfg.cols.filter(([,k])=>list.some(r=>numeric(r.stats[k])));
+   return '<section class="sp-tab-card sp-college-card"><div class="sp-tab-card-head"><h3>'+cfg.title+'</h3><span>'+list.length+' season / school '+(list.length===1?'record':'records')+'</span></div><div class="sp-college-table-wrap"><table class="sp-college-table"><thead><tr><th scope="col">Season</th><th scope="col">School</th>'+cols.map(([label])=>'<th scope="col">'+esc(label)+'</th>').join("")+'</tr></thead><tbody>'+
+    list.map(r=>'<tr'+(Number(r.season)===new Date().getFullYear()?' class="sp-college-current"':'')+'><th scope="row">'+esc(r.season)+'</th><td>'+esc(r.school_name)+'<small>'+esc(r.level)+'</small></td>'+cols.map(([label,k,d])=>'<td>'+esc(fmt(r.stats[k],d))+'</td>').join("")+'</tr>').join("")+'</tbody></table></div></section>';
+  };
+  const primary=order.find(k=>rows.some(x=>x.category===k));
+  const latest=primary?rows.filter(x=>x.category===primary).sort((a,b)=>Number(b.season)-Number(a.season))[0]:null;
+  const keys=primary==="passing"?[["Pass yards","passingYards"],["Pass TD","passingTouchdowns"],["Completion %","completionPct",1]]:primary==="rushing"?[["Rush yards","rushingYards"],["Rush TD","rushingTouchdowns"],["Yards / carry","yardsPerRushAttempt",1]]:[["Rec yards","receivingYards"],["Receptions","receptions"],["Rec TD","receivingTouchdowns"]];
+  const latestMarkup=latest?'<div class="sp-college-latest"><div class="sp-college-latest-title"><span class="sp-kicker">LATEST RECORDED SEASON</span><h3>'+esc(latest.season)+' · '+esc(latest.school_name)+'</h3><span>'+esc(latest.level)+'</span></div><div class="sp-college-tiles">'+keys.filter(([,k])=>numeric(latest.stats[k])).map(([label,k,d])=>'<div><strong>'+esc(fmt(latest.stats[k],d))+'</strong><span>'+esc(label)+'</span></div>').join("")+'</div></div>':'';
+  const sources=[...new Map(rows.filter(x=>typeof x.source_url==="string"&&/^https:\/\/(?:www\.espn\.com\/|www\.sportingnews\.com\/|usctrojans\.com\/)/i.test(x.source_url)).map(x=>[x.source_url,x])).values()];
+  const date=rows.map(x=>String(x.verified_on||"")).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x)).sort().pop();
+  return '<div class="sp-tab-workspace">'+latestMarkup+order.map(table).join("")+'<div class="sp-college-source"><p>Season totals as reported by the source. Transfers are shown separately by school and level; current-season figures may change. A dash means not reported, not zero. Game-by-game college logs are not yet available.</p><div>'+sources.map(x=>'<a href="'+esc(x.source_url)+'" target="_blank" rel="noopener noreferrer">'+esc(x.source_name)+' ↗</a>').join(" ")+(date?'<span>Verified '+esc(date)+'</span>':'')+'</div></div></div>';
+ };
+ const statsUI=()=>'<div class="sp-panel"><div class="sp-panel-head"><div><div class="sp-kicker">'+(isProspect?'COLLEGE PRODUCTION':'ON-FIELD PRODUCTION')+'</div><h2>'+(isProspect?'College stats':'Stats &amp; logs')+'</h2><p>'+(isProspect?'Season-by-season production across recorded schools.':'Career production, weekly game logs and advanced NFL metrics.')+'</p></div></div><div id="spStats">'+(isProspect?'Loading college season statistics…':'Loading recorded NFL seasons…')+'</div><div id="spWeeks"></div></div>';
  const dyn=()=>{
   if(!r)return '<div class="sp-panel"><div class="sp-panel-head"><div><div class="sp-kicker">DYNASTY SNAPSHOT</div><h2>Dynasty value</h2></div></div><div class="sp-no-data">This player is not currently on the BBB Top 500 dynasty board. His scouting profile remains available.</div></div>';
   const gap=r.market==null?null:Number(r.rank)-Number(r.market);
@@ -265,7 +291,13 @@ window.BBB_PROFILE_V5 = async function(ctx){
   if(loaded)return;loaded=true;
   const mount=profileRoot.querySelector("#spStats"),weeks=profileRoot.querySelector("#spWeeks");
   if(!mount)return;
-  if(isProspect){mount.innerHTML=emptyStats();return}
+  if(isProspect){
+   try{
+    const records=await bbbDb("bbb_college_season_stats","select=season,school_key,school_name,level,category,stats,source_name,source_url,verified_on&player_key=eq."+encodeURIComponent(p.player_key)+"&order=season.desc,school_name.asc,category.asc&limit=500");
+    mount.innerHTML=collegeStatsMarkup(records);
+   }catch(error){console.warn("College season statistics unavailable",error);mount.innerHTML='<div class="sp-no-data">College statistics could not be loaded right now.</div>';loaded=false}
+   return;
+  }
   const fmt=(v,d=0)=>v==null||v===""?"—":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
   const pos=p.pos||"WR",isQB=pos==="QB",isRB=pos==="RB";
   // Match the compact year-by-year and weekly tables on the existing BBB player profile.
