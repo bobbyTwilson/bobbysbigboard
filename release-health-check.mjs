@@ -373,6 +373,21 @@ const assembled=filmWindow.BBB_FILM_ROOM.catalog(approvedStudies,[],filmPlayers,
 assert(assembled.length===2&&assembled[0].video_id==='GIiKIRsH6fA'&&assembled[1].video_id==='IEYPHL7pYFE'&&assembled.every(x=>x.category==='nfl'),
  'approved C.J. Stroud and Caleb Douglas breakdowns must display even before YouTube sync');
 
+// A direct visit must keep its crawler-readable report on the same route
+// while REST requests are pending or unavailable. Test both route identities.
+const fallbackStart=scoutingJs.indexOf('function staticProfileForPath(){');
+const fallbackEnd=scoutingJs.indexOf('\n}',fallbackStart)+2;
+assert(fallbackStart>=0&&fallbackEnd>fallbackStart,'missing static profile hydration guard');
+const fallbackGuard=scoutingJs.slice(fallbackStart,fallbackEnd);
+const marker={dataset:{route:'/scouting/drew-mestemaker'}};
+const sameRoute=runInNewContext(fallbackGuard+';staticProfileForPath()',
+ {app:{querySelector:()=>marker},location:{pathname:'/scouting/drew-mestemaker/'}});
+const otherRoute=runInNewContext(fallbackGuard+';staticProfileForPath()',
+ {app:{querySelector:()=>marker},location:{pathname:'/scouting/arch-manning'}});
+assert(sameRoute===marker&&otherRoute===null,'static report guard must match only its own canonical URL');
+contains(scoutingJs,['if(!staticProfileForPath())document.title','if(!staticProfile&&!hasFreshCopy','if(staticProfile&&app.contains(staticProfile)','if(fallback){app.innerHTML=fallback.html'],
+ 'scouting crawl stability');
+
 // Preview remains non-indexable and both environments ship the same free account runtime.
 if(!production){
  assert(/Disallow:\s*\//i.test(robots),'preview robots crawl prevention missing');
@@ -395,9 +410,10 @@ if(!production){
   'production robots disallows all crawlers');
  for(const slug of ['drew-mestemaker','arch-manning','drake-maye']){
   const doc=await get('seo/scouting/'+slug+'.html');
-  contains(doc,['id="bbbSeoPlayerIntro"','<h2>Scouting report</h2>',
+  contains(doc,['id="bbbSeoPlayerIntro"','data-route="/scouting/'+slug+'"','<h2>Scouting report</h2>',
    'rel="canonical"','content="index,follow"'],
    'indexable scouting profile '+slug);
+  assert(/<title>[^<]*NFL Draft Scouting Report &amp; Grade/.test(doc),'graded profile lacks search-intent title: '+slug);
   assert(doc.includes('<h1>'+slug.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ')+'</h1>'),
    'incorrect player identity in '+slug);
  }
