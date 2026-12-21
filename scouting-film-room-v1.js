@@ -133,6 +133,7 @@ function detail(video,esc,profileLink,isProfile){
   (video.description?'<p class="bbb-film-description">'+esc(video.description)+'</p>':'')+
   chaptersMarkup(video,esc)+
   '<div class="bbb-film-meta-actions"><a href="'+profileLink(video.player_key,video)+'" class="bbb-film-profile-link">'+(isProfile?'Explore the Film Room →':'View '+esc(video.player_name)+"'s scouting profile →")+'</a>'+
+  '<a href="/film/watch/'+safeId(video.video_id)+'" class="bbb-film-youtube-link">Open dedicated watch page →</a>'+
   '<a href="'+youtubeUrl(video.video_id)+'" target="_blank" rel="noopener noreferrer" class="bbb-film-youtube-link">'+(mustWatchExternally(video.video_id)?'Watch on YouTube ↗':'Open on YouTube ↗')+'</a></div>':"";
 }
 function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=null,autoSelect=true){
@@ -183,10 +184,10 @@ function attach(root,list,initialId,esc,profileLink,isProfile=false,onChange=nul
  return {pick,current:()=>chosen,reset:()=>{playing=false;repaint()},setList:next=>{list=next;const retained=list.find(v=>v.video_id===chosen?.video_id);chosen=retained||(autoSelect?list[0]:null)||null;playing=false;repaint()},clear:()=>{chosen=null;playing=false;repaint()}};
 }
 function filmTile(video,esc){
- return '<button type="button" class="bbb-film-library-tile" data-film-select="'+safeId(video.video_id)+'" aria-pressed="false">'+
+ return '<a role="button" href="/film/watch/'+safeId(video.video_id)+'" class="bbb-film-library-tile" data-film-select="'+safeId(video.video_id)+'" aria-pressed="false">'+
  '<span class="bbb-film-tile-image"><img loading="lazy" src="'+thumb(video.video_id)+'" alt=""><span class="bbb-film-tile-play" aria-hidden="true">▶</span></span>'+
  '<span class="bbb-film-tile-copy"><small>'+esc(video.category_label)+' · '+esc(video.player_position||"Player")+'</small>'+
- '<strong>'+esc(video.title)+'</strong><span>'+esc(video.player_name)+'</span>'+(mustWatchExternally(video.video_id)?'<span class="bbb-film-external-label">YouTube playback only</span>':'')+'</span></button>';
+ '<strong>'+esc(video.title)+'</strong><span>'+esc(video.player_name)+'</span>'+(mustWatchExternally(video.video_id)?'<span class="bbb-film-external-label">YouTube playback only</span>':'')+'</span></a>';
 }
 /* Watch Next suggestions are derived from published films; no extra API calls. */
 function relatedFilms(videos,current){
@@ -201,7 +202,7 @@ function relatedFilms(videos,current){
 }
 function watchNextMarkup(videos,current,esc,category="all"){
  const choices=current?relatedFilms(videos,current):videos.slice(0,3);
- return choices.map(v=>'<a class="bbb-film-next-card" href="/film?video='+encodeURIComponent(v.video_id)+(category!=="all"?'&amp;category='+encodeURIComponent(category):'')+'" aria-label="Watch '+esc(v.title)+'">'+
+ return choices.map(v=>'<a class="bbb-film-next-card" href="/film/watch/'+encodeURIComponent(v.video_id)+'" aria-label="Watch '+esc(v.title)+'">'+
   '<img loading="lazy" src="'+thumb(v.video_id)+'" alt=""><span><small>'+esc(v.player_name)+' · '+esc(v.category_label)+'</small>'+
   '<strong>'+esc(v.title)+'</strong><em>Watch breakdown →</em></span></a>').join('');
 }
@@ -271,7 +272,8 @@ function render(app,videos,ctx){
  };
  library.addEventListener("click",ev=>{
   const btn=ev.target.closest("[data-film-select]");
-  if(!btn||!library.contains(btn))return;
+  if(!btn||!library.contains(btn)||ev.button!==0||ev.ctrlKey||ev.metaKey||ev.shiftKey||ev.altKey)return;
+  ev.preventDefault();
   controller.pick(btn.dataset.filmSelect,true);
   const url=new URL(location.href);url.searchParams.set("video",btn.dataset.filmSelect);history.replaceState(history.state,"",url.pathname+url.search+url.hash);
   library.querySelectorAll("[data-film-select]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.filmSelect===btn.dataset.filmSelect)));

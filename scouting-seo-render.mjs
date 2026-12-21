@@ -1,3 +1,4 @@
+import {createFilmSeo,methodologyPage} from './scouting-film-seo.mjs';
 /* Shared crawlable scouting HTML for static builds and live public requests.
  * Only public view data is used; the same indexability policy drives profiles and sitemap. */
 const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -43,7 +44,8 @@ export const PROFILE_ALIASES=new Set(['michael-penix','ben-sinnot','lequint-alle
 export const PROFILE_COLUMNS='player_key,name,pos,team,college,draft_year,overall_breakdown,latest_weekly_update,weekly_update_date,breakdown_updated';
 export const GRADE_COLUMNS='player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection,development_plan,comp_explanation';
 export const RANK_COLUMNS='player_key,name,pos,team,rank,pr,overview,latest_update,weekly_update_date';
-export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=[],rankingRows=[]}){
+export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=[],rankingRows=[],filmRows=[],relatedGradeRows=gradeRows}){
+ const filmSeo=createFilmSeo({filmRows,profileRows,gradeRows,publicBuild});
  const metaPage=(source,options)=>pageMetadata(source,options,publicBuild);
  const byProfile=new Map(profileRows.map(row=>[row.player_key,row]));
  const byGrade=new Map(gradeRows.map(row=>[row.player_key,row]));
@@ -64,7 +66,7 @@ export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=
  const draftPage=(year,pos,route)=>{
    const rows=boardRows(year,pos);
    const label=(year==='all'?'All-Time NFL Draft':year+' NFL Draft')+' '+(pos?positionNames[pos]+' Rankings':'Big Board');
-   const content='<section class="section bbb-static-draft" data-bbb-static-draft data-route="'+htmlEscape(route)+'"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · INDEPENDENT FILM SCOUTING</div><h1>'+htmlEscape(label)+'</h1><p class="lead">Original scouting reports and prospect grades by Bobby Wilson. Free to read. Rankings reflect recorded evaluations, not official draft declarations.</p>'+draftNav(year)+'<nav class="bbb-class-switcher" aria-label="Draft classes">'+['all',...draftYears].map(y=>'<a class="bbb-class-choice'+(y===year?' active':'')+'" href="/draft/'+y+(pos?'/'+pos.toLowerCase():'')+'"><strong>'+(y==='all'?'All-Time Big Board':y+' Draft')+'</strong><small>'+boardRows(y,null).length+' graded</small></a>').join('')+'</nav>'+(rows.length?'<div class="bbb-static-table"><table><thead><tr><th scope="col">Rank</th><th scope="col">Prospect</th><th scope="col">Position</th><th scope="col">Class</th><th scope="col">College</th><th scope="col">BBB grade</th></tr></thead><tbody>'+rows.map(g=>'<tr><td>'+(boardRows(year,null).findIndex(x=>x.player_key===g.player_key)+1)+'</td><td><a href="/scouting/'+htmlEscape(g.player_key)+'">'+htmlEscape(g.name)+'</a></td><td>'+htmlEscape(g.pos)+'</td><td>'+htmlEscape(g.year)+'</td><td>'+htmlEscape(byProfile.get(g.player_key)?.college||'—')+'</td><td>'+htmlEscape(Number(g.grade).toFixed(1))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Scouting grades for this group are not published yet. Browse the other positions for recorded evaluations.</p>')+'<p><a class="sectionlink" href="/film">Watch film breakdowns →</a> · <a class="sectionlink" href="/dynasty/rankings">Explore dynasty rankings →</a></p></div></section>';
+   const content='<section class="section bbb-static-draft" data-bbb-static-draft data-route="'+htmlEscape(route)+'"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · INDEPENDENT FILM SCOUTING</div><h1>'+htmlEscape(label)+'</h1><p class="lead">Original scouting reports and prospect grades by Bobby Wilson. Free to read. Rankings reflect recorded evaluations, not official draft declarations.</p><p>Compare recorded '+htmlEscape(pos?positionNames[pos].toLowerCase():'prospect')+' grades, explore each player’s strengths, areas for improvement, stylistic NFL comparison and draft projection when available. <a href="/scouting-methodology">How BBB evaluates prospects</a>.</p>'+draftNav(year)+'<nav class="bbb-class-switcher" aria-label="Draft classes">'+['all',...draftYears].map(y=>'<a class="bbb-class-choice'+(y===year?' active':'')+'" href="/draft/'+y+(pos?'/'+pos.toLowerCase():'')+'"><strong>'+(y==='all'?'All-Time Big Board':y+' Draft')+'</strong><small>'+boardRows(y,null).length+' graded</small></a>').join('')+'</nav>'+(rows.length?'<div class="bbb-static-table"><table><thead><tr><th scope="col">Rank</th><th scope="col">Prospect</th><th scope="col">Position</th><th scope="col">Class</th><th scope="col">College</th><th scope="col">BBB grade</th></tr></thead><tbody>'+rows.map(g=>'<tr><td>'+(boardRows(year,null).findIndex(x=>x.player_key===g.player_key)+1)+'</td><td><a href="/scouting/'+htmlEscape(g.player_key)+'">'+htmlEscape(g.name)+'</a></td><td>'+htmlEscape(g.pos)+'</td><td>'+htmlEscape(g.year)+'</td><td>'+htmlEscape(byProfile.get(g.player_key)?.college||'—')+'</td><td>'+htmlEscape(Number(g.grade).toFixed(1))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Scouting grades for this group are not published yet. Browse the other positions for recorded evaluations.</p>')+'<p><a class="sectionlink" href="/film">Watch film breakdowns →</a> · <a class="sectionlink" href="/dynasty/rankings">Explore dynasty rankings →</a></p></div></section>';
    const path=route==='/draft'?'/draft/'+year:route;
    const doc=metaPage(preview,{title:label+' & Scouting Reports | Bobby’s Big Board',description:'Free '+label.toLowerCase()+' with independent grades, player profiles and original scouting reports by Bobby Wilson.',path,robots:rows.length?'index,follow':'noindex,follow'}).replace(/<main id="app">[\s\S]*?<\/main>/,()=>'<main id="app">'+content+'</main>');
    if(!doc.includes(content))throw new Error('Draft SEO markup was not generated for '+route);
@@ -96,7 +98,12 @@ export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=
   const hasRecordedGrade=g.grade!=null&&String(g.grade).trim()!==''&&Number.isFinite(Number(g.grade));
   const hasClass=Number.isInteger(Number(draftYear))&&Number(draftYear)>=2000&&Number(draftYear)<=2100;
   const title=person+' — '+(hasRecordedGrade&&hasClass?draftYear+' NFL Draft Scouting Report & Grade':futureProspect&&analysis?draftYear+' NFL Draft Scouting Report':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
-  const description=clipText([person,hasRecordedGrade&&hasClass?draftYear+' NFL Draft scouting report':context,hasRecordedGrade?'BBB grade: '+Number(g.grade).toFixed(1)+'/100':'',analysis||note||g.comp&&'Pro comparison: '+g.comp].filter(Boolean).join('. '),165);
+  const description=clipText([person,hasRecordedGrade&&hasClass?draftYear+' NFL Draft scouting report':context,hasRecordedGrade?'Grade: '+Number(g.grade).toFixed(1)+'/100':'',graded&&g.comp?'NFL comp: '+clipText(g.comp,42):'',graded&&g.projection?'Projection: '+clipText(g.projection,48):'',useful(g.strengths)||analysis||note].filter(Boolean).join('. '),165);
+  const filmLinks=filmSeo.forPlayer(slug);
+  const sameClass=hasRecordedGrade&&hasClass?relatedGradeRows.filter(other=>other.player_key!==slug&&VALID_SLUG.test(other.player_key)&&!PROFILE_ALIASES.has(other.player_key)&&other.name&&other.pos===pos&&Number(other.year)===Number(draftYear)&&other.grade!=null&&Number.isFinite(Number(other.grade))).sort((a,b)=>Math.abs(Number(a.grade)-Number(g.grade))-Math.abs(Number(b.grade)-Number(g.grade))||String(a.name).localeCompare(String(b.name))).slice(0,5):[];
+  const relatedBlock=sameClass.length?'<section><h2>More '+htmlEscape(draftYear)+' '+htmlEscape(positionNames[pos]||pos)+' scouting reports</h2><ul>'+sameClass.map(other=>'<li><a href="/scouting/'+htmlEscape(other.player_key)+'">'+htmlEscape(other.name)+' scouting report</a> · '+htmlEscape(Number(other.grade).toFixed(1))+'/100</li>').join('')+'</ul></section>':'';
+  const filmBlock=filmLinks.length?'<section><h2>'+htmlEscape(person)+' film breakdowns</h2><ul>'+filmLinks.map(f=>'<li>'+filmSeo.filmLink(f)+'</li>').join('')+'</ul></section>':'';
+  const byline=hasRecordedGrade?'<p>Scouting grade by Bobby’s Big Board · <a href="/scouting-methodology">Bobby Wilson’s scouting methodology</a></p>':'<p>Published by Bobby’s Big Board · <a href="/scouting-methodology">How we evaluate players</a></p>';
   const details='<dl class="bbb-seo-details" aria-label="Verified player information">'+
    facts('Position',pos)+facts('NFL team',team&&team!=='FA'?team:'')+
    facts('College',college)+facts('Draft class',draftYear)+
@@ -114,7 +121,7 @@ export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=
   const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" data-route="/scouting/'+htmlEscape(slug)+'" aria-label="Player scouting overview">'+
    '<div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · PLAYER SCOUTING</div><h1>'+htmlEscape(person)+'</h1>'+
    (context?'<p class="bbb-seo-context">'+htmlEscape(context)+'</p>':'')+
-   details+reportBlock+publishedSections+gradeDetails+updateBlock+
+   byline+details+reportBlock+publishedSections+gradeDetails+updateBlock+filmBlock+relatedBlock+
    (!canIndex?'<p>Scouting coverage is being prepared. A full evaluation has not yet been published for this player.</p>':'')+
    '<nav aria-label="Explore more football analysis">'+(hasRecordedGrade&&hasClass?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'">'+htmlEscape(draftYear)+' NFL Draft Big Board</a> · '+(positionNames[pos]?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'/'+pos.toLowerCase()+'">'+htmlEscape(positionNames[pos])+' Rankings</a> · ':''):'')+'<a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
   const seoShell=metaPage(preview,{title,description,path:'/scouting/'+slug,robots:canIndex?'index,follow':'noindex,follow'});
@@ -127,6 +134,8 @@ export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=
  function sitemap(){
   const siteRoutes=landing.map(x=>x[0]).filter(x=>!['terms','privacy','billing','draft'].includes(x));
   const urls=siteRoutes.map(x=>({url:canonical+'/'+x,modified:null}));
+  urls.push({url:canonical+'/scouting-methodology',modified:null});
+  for(const film of filmSeo.films)if(film.embeddable)urls.push({url:canonical+film.path,modified:null});
   for(const year of ['all',...draftYears])for(const pos of [null,...Object.keys(positionNames)]){
     if(boardRows(year,pos).length)urls.push({url:canonical+'/draft/'+year+(pos?'/'+pos.toLowerCase():''),modified:null});
   }
@@ -140,5 +149,6 @@ export function createSeoRenderer({preview,publicBuild,profileRows=[],gradeRows=
   urls.map(({url,modified})=>'  <url><loc>'+htmlEscape(url)+'</loc>'+(modified&&/^\d{4}-\d{2}-\d{2}/.test(modified)?'<lastmod>'+htmlEscape(String(modified).slice(0,10))+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
   return {xml,eligible,urls};
  }
- return {metaPage,draftPage,profilePage,sitemap,draftNav,draftYears,positionNames,currentYear};
+ return {metaPage,draftPage,profilePage,sitemap,draftNav,draftYears,positionNames,currentYear,filmSeo,filmLibrary:()=>filmSeo.library(preview,metaPage),methodology:()=>methodologyPage(publicBuild)};
 }
+

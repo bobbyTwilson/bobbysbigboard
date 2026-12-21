@@ -235,10 +235,10 @@ function playerCard(p){
  '<div class="bbb-directory-cell bbb-directory-rank"><small>DYNASTY</small><strong>'+(r?'#'+esc(r.rank):'—')+'</strong></div>'+
  '<span class="bbb-directory-action" aria-hidden="true">View profile <b>→</b></span></a>'
 }
-function videoCard(v){return '<a class="card" href="/film?video='+encodeURIComponent(v.video_id)+'" style="padding:12px"><div class="featureImage"><img loading="lazy" src="https://i.ytimg.com/vi/'+encodeURIComponent(v.video_id)+'/hqdefault.jpg" alt="'+esc(v.title)+'"></div><div style="padding:12px 4px"><span class="tag">'+esc(v.category_label||"FILM STUDY")+'</span><h3 style="font-size:17px;margin:10px 0">'+esc(v.title)+'</h3><span class="arrow">Watch inside the Film Room →</span></div></a>'}
+function videoCard(v){return '<a class="card" href="/film/watch/'+encodeURIComponent(v.video_id)+'" style="padding:12px"><div class="featureImage"><img loading="lazy" src="https://i.ytimg.com/vi/'+encodeURIComponent(v.video_id)+'/hqdefault.jpg" alt="'+esc(v.title)+'"></div><div style="padding:12px 4px"><span class="tag">'+esc(v.category_label||"FILM STUDY")+'</span><h3 style="font-size:17px;margin:10px 0">'+esc(v.title)+'</h3><span class="arrow">Watch inside the Film Room →</span></div></a>'}
 function featuredFilmHtml(v){
  if(!v)return '<div class="featureMeta"><span>FILM LIBRARY</span></div><h3>New film breakdowns are on the way.</h3><p>Browse our scouting evaluations and player profiles.</p><a class="sectionlink" href="/film">Open the Film Room →</a>';
- const url="/film?video="+encodeURIComponent(v.video_id);
+ const url="/film/watch/"+encodeURIComponent(v.video_id);
  return '<a href="'+url+'"><div class="featureImage"><img loading="eager" src="https://i.ytimg.com/vi/'+encodeURIComponent(v.video_id)+'/hqdefault.jpg" alt="'+esc(v.title)+'"></div></a>'+
  '<div class="featureMeta"><span>NEWEST FILM STUDY</span><span>BBB ORIGINAL</span></div>'+
  '<h3>'+esc(v.title)+'</h3><p>'+esc(v.player_name)+' · '+esc(v.category_label)+'</p>'+
@@ -260,7 +260,7 @@ function spotlightPlayers(){
 }
 function home(){
  setTitle("Scouting, Film & Dynasty");
- app.innerHTML='<div class="bbb-editorial-home"><section class="hero bbb-home-intro"><div class="wrap heroGrid"><div><div class="eyebrow">INDEPENDENT FOOTBALL SCOUTING</div><h1>Football beyond<br><em>the box score.</em></h1><p class="lead">Original NFL Draft evaluations, film breakdowns and dynasty football tools. Built by Bobby Wilson. Free to explore.</p><button type="button" class="bbb-home-search" data-bbb-open-search><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg> Search any player or prospect <small>/</small></button><div class="actions"><a class="primary" href="/draft/2027">Explore the draft board →</a><a class="secondary" href="/dynasty/rankings">Dynasty Top 500 →</a></div></div><div id="homeFeature" class="heroPanel"><div class="featureMeta"><span>NEWEST FILM STUDY</span></div><p>Loading latest breakdown…</p></div></div></section>'+
+ app.innerHTML='<div class="bbb-editorial-home"><section class="hero bbb-home-intro"><div class="wrap heroGrid"><div><div class="eyebrow">INDEPENDENT FOOTBALL SCOUTING</div><h1>Football beyond<br><em>the box score.</em></h1><p class="lead">Original NFL Draft evaluations, film breakdowns and dynasty football tools. Built by <a href="/scouting-methodology">Bobby Wilson</a>. Free to explore.</p><button type="button" class="bbb-home-search" data-bbb-open-search><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg> Search any player or prospect <small>/</small></button><div class="actions"><a class="primary" href="/draft/2027">Explore the draft board →</a><a class="secondary" href="/dynasty/rankings">Dynasty Top 500 →</a></div></div><div id="homeFeature" class="heroPanel"><div class="featureMeta"><span>NEWEST FILM STUDY</span></div><p>Loading latest breakdown…</p></div></div></section>'+
  '<section class="section bbb-home-destinations"><div class="wrap bbb-home-destination-grid"><a href="/draft/2027"><span>01 / SCOUTING</span><h2>NFL Draft</h2><p>Big boards, grades &amp; prospect reports.</p><b>Explore the class →</b></a><a href="/dynasty/rankings"><span>02 / FANTASY FOOTBALL</span><h2>Dynasty</h2><p>Rankings, rookie values &amp; trade tools.</p><b>Explore dynasty →</b></a><a href="/film"><span>03 / FILM ANALYSIS</span><h2>Film Room</h2><p>Original NFL and college film breakdowns.</p><b>Watch the tape →</b></a></div></section>'+
  '<section class="section bbb-editorial-draft"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">THE 2027 CLASS</div><h2>2027 NFL Draft Big Board</h2><p>Top recorded BBB grades across the class.</p></div><div class="bbb-draft-home-links"><a class="sectionlink" href="/draft/2027">2027 board →</a><a class="sectionlink" href="/draft/all">All-time board →</a></div></div><div id="homeDraftLeaders" class="bbb-board-list"><div class="empty">Loading recorded grades…</div></div><div class="bbb-position-grid">'+[["qb","Quarterbacks"],["rb","Running backs"],["wr","Wide receivers"],["te","Tight ends"]].map(([pos,label])=>'<a href="/draft/2027/'+pos+'"><strong>'+label+'</strong><small>View rankings →</small></a>').join("")+'</div></div></section>'+
  '<section class="section line"><div class="wrap"><div class="sectionHead"><div><div class="eyebrow">WATCH THE TAPE</div><h2>Latest film breakdowns</h2></div><a class="sectionlink" href="/film">All film studies →</a></div><div class="cards" id="homeFilmCards"><div class="card">Loading film library…</div></div></div></section>'+
@@ -495,6 +495,7 @@ async function load(){
   // The member iframe and dynasty tools already load their own data.
   let path=decodeURIComponent(location.pathname).replace(/\/+$/,"")||"/";
   const staticDraft=app.querySelector("[data-bbb-static-draft]");
+  const staticFilm=path==="/film"?app.querySelector("[data-bbb-static-film]"):null;
   if(/^\/draft\/(?:all|\d{4})(?:\/(qb|rb|wr|te))?$/.test(path))path="/draft";
   const legacyPaths={"/rankings":"/dynasty/rankings","/rookies":"/dynasty/rookies","/prospects":"/draft","/trade":"/dynasty/trade","/compare":"/dynasty/compare","/movers":"/dynasty/movers","/updates":"/dynasty/updates"};
   const authCallbackHash=path==="/"&&/(?:^#|&)(?:access_token|error|error_description)=/.test(location.hash);
@@ -527,7 +528,7 @@ async function load(){
   // Always re-read live prospect grades after navigation, including a previously visited profile.
   const liveProspectRoute=profile||["/","/draft","/players","/film","/dynasty/compare"].includes(path);
   const hasFreshCopy=!liveProspectRoute&&remembered&&Date.now()-remembered.savedAt<PAGE_CACHE_MS;
-  if(!staticProfile&&!hasFreshCopy&&path!=="/"&&!(path==="/draft"&&staticDraft&&staticDraft.dataset.route===location.pathname.replace(/\/$/,""))){
+  if(!staticProfile&&!hasFreshCopy&&!staticFilm&&path!=="/"&&!(path==="/draft"&&staticDraft&&staticDraft.dataset.route===location.pathname.replace(/\/$/,""))){
     setTitle(profile?"Player Scouting":path==="/players"?"Players":path==="/draft"?"NFL Draft":path==="/film"?"Film Room":"Player Comparison");
     app.innerHTML='<section class="section"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD</div><div class="bbb-route-loading" role="status">Opening '+esc(profile?"scouting profile":path==="/players"?"player directory":path==="/draft"?"draft board":path==="/film"?"film room":"player comparison")+'…</div></div></section>';
   }
@@ -602,6 +603,7 @@ async function load(){
     }
   }
   if(visit!==activeRoute)return;
+  if(staticFilm&&app.contains(staticFilm)&&(!nextData.films?.length||nextData.failedKeys?.includes("profiles")))return;
   if(staticProfile&&app.contains(staticProfile)&&(!nextData.profiles?.some(p=>p.player_key===playerKey)||nextData.failedKeys?.some(key=>["profiles","selectedProspect","scouting","ranks"].includes(key))))return;
   for(const key of ["profiles","ranks","prospects","athletics","scouting","videos","films"])
     D[key]=nextData[key]||[];
@@ -632,7 +634,7 @@ function localRoute(path){
 const renderRoute=()=>{
  window.BBB_SITE_METRICS?.route();
  const pendingPath=location.pathname;
- const fallback=staticProfileForPath()?{html:app.innerHTML,title:document.title}:null;
+ const fallback=(staticProfileForPath()||(location.pathname.replace(/\/$/,"")==="/film"&&app.querySelector("[data-bbb-static-film]")))?{html:app.innerHTML,title:document.title}:null;
  const visit=activeRoute+1;
  return load().catch(error=>{
   console.error("Scouting route failed",error);
