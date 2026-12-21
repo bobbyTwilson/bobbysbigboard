@@ -237,7 +237,7 @@ const draftStaticRoutes=[],draftIndexableRoutes=[];
   const pos=p.pos||g.pos||r.pos||'';
   const team=p.team||r.team||'';
   const college=p.college||'';
-  const draftYear=p.draft_year||g.year||'';
+  const draftYear=g.year||p.draft_year||'';
   const ownedReport=useful(g.overview);
   const analysis=ownedReport||useful(p.overall_breakdown)||useful(r.overview);
   const futureProspect=Number(draftYear)>new Date().getUTCFullYear();
@@ -249,8 +249,10 @@ const draftStaticRoutes=[],draftIndexableRoutes=[];
   const canIndex=!skipAliases.has(slug)&&Boolean(analysis||note||graded);
   const gradeCaption=graded?Number(g.grade).toFixed(1)+'/100':'';
   const context=[pos,team&&team!=='FA'?team:'',college, draftYear?draftYear+' draft class':''].filter(Boolean).join(' · ');
-  const title=person+' — '+(futureProspect?draftYear+' NFL Draft Scouting Report & Grade':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
-  const description=clipText(analysis||note||([person,context,gradeCaption&&'BBB grade '+gradeCaption,g.comp&&'Pro comp: '+g.comp].filter(Boolean).join('. ')),165);
+  const hasRecordedGrade=g.grade!=null&&String(g.grade).trim()!==''&&Number.isFinite(Number(g.grade));
+  const hasClass=Number.isInteger(Number(draftYear))&&Number(draftYear)>=2000&&Number(draftYear)<=2100;
+  const title=person+' — '+(hasRecordedGrade&&hasClass?draftYear+' NFL Draft Scouting Report & Grade':futureProspect&&analysis?draftYear+' NFL Draft Scouting Report':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
+  const description=clipText([person,hasRecordedGrade&&hasClass?draftYear+' NFL Draft scouting report':context,hasRecordedGrade?'BBB grade: '+Number(g.grade).toFixed(1)+'/100':'',analysis||note||g.comp&&'Pro comparison: '+g.comp].filter(Boolean).join('. '),165);
   const details='<dl class="bbb-seo-details" aria-label="Verified player information">'+
    facts('Position',pos)+facts('NFL team',team&&team!=='FA'?team:'')+
    facts('College',college)+facts('Draft class',draftYear)+
@@ -265,12 +267,12 @@ const draftStaticRoutes=[],draftIndexableRoutes=[];
   const reportBlock=analysis?'<section class="bbb-seo-report"><h2>Scouting report</h2><p>'+htmlEscape(clipText(analysis,1800))+'</p></section>':'';
   const publishedSections=[['How he wins',g.strengths],['Areas for improvement',g.concerns],['NFL projection',g.projection],['Development plan',g.development_plan],['Pro comparison explanation',g.comp_explanation]].filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<section class="bbb-seo-report"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(v)+'</p></section>').join('');
   const updateBlock=note?'<section class="bbb-seo-update"><h2>Latest player evaluation</h2><p>'+htmlEscape(clipText(note,1150))+'</p></section>':'';
-  const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" aria-label="Player scouting overview">'+
+  const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" data-route="/scouting/'+htmlEscape(slug)+'" aria-label="Player scouting overview">'+
    '<div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · PLAYER SCOUTING</div><h1>'+htmlEscape(person)+'</h1>'+
    (context?'<p class="bbb-seo-context">'+htmlEscape(context)+'</p>':'')+
    details+reportBlock+publishedSections+gradeDetails+updateBlock+
    (!canIndex?'<p>Scouting coverage is being prepared. A full evaluation has not yet been published for this player.</p>':'')+
-   '<nav aria-label="Explore more football analysis"><a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
+   '<nav aria-label="Explore more football analysis">'+(hasRecordedGrade&&hasClass?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'">'+htmlEscape(draftYear)+' NFL Draft Big Board</a> · '+(positionNames[pos]?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'/'+pos.toLowerCase()+'">'+htmlEscape(positionNames[pos])+' Rankings</a> · ':''):'')+'<a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
   const seoShell=metaPage(preview,{title,description,path:'/scouting/'+slug,robots:canIndex?'index,follow':'noindex,follow'});
   let staticDoc=seoShell.replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+staticProfile+'</main>');
   if(!staticDoc.includes('id="bbbSeoPlayerIntro"'))throw new Error('Player-specific SEO HTML was not generated for '+slug);

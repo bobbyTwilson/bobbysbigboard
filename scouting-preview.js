@@ -21,6 +21,14 @@ let activeRoute=0;
 const pageCache=new Map();
 const PAGE_CACHE_MS=90*1000;
 
+// On a direct visit the server has already supplied a complete player report.
+// Keep it readable during hydration and retry failures, but only for its exact
+// URL so a subsequent client-side navigation cannot show the wrong player.
+function staticProfileForPath(){
+ const intro=app.querySelector("#bbbSeoPlayerIntro[data-route]");
+ return intro?.dataset.route===location.pathname.replace(/\/+$/,"")?intro:null;
+}
+
 /* Shared scouting header: real player search and reliable Dynasty dropdown. */
 function installScoutingHeaderTools(){
  const header=document.querySelector('header .top');
@@ -203,7 +211,7 @@ const assetHeadshots=()=>cachedHeadshots||(cachedHeadshots=fetch("/scouting-head
   .catch(error=>{cachedHeadshots=null;console.warn("Headshot manifest unavailable",error);return{}}));
 
 const filmList=()=>filmCatalogCache||(filmCatalogCache=window.BBB_FILM_ROOM.catalog(D.films,D.videos,D.profiles,D.prospects));
-function setTitle(x){document.title=x+" | Bobby's Big Board";const path=location.pathname;const k=path==="/dynasty/compare"||path==="/dynasty/trade"||path==="/players"||path.startsWith("/scouting/")?"tools":path==="/tools"||path==="/watchlist"?"account":path.split("/")[1]||"home";document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===k||(a.dataset.nav==="compare"&&path==="/dynasty/compare")))}
+function setTitle(x){if(!staticProfileForPath())document.title=x+" | Bobby's Big Board";const path=location.pathname;const k=path==="/dynasty/compare"||path==="/dynasty/trade"||path==="/players"||path.startsWith("/scouting/")?"tools":path==="/tools"||path==="/watchlist"?"account":path.split("/")[1]||"home";document.querySelectorAll("[data-nav]").forEach(a=>a.classList.toggle("active",a.dataset.nav===k||(a.dataset.nav==="compare"&&path==="/dynasty/compare")))}
 function portrait(p){const override=P.get(p.player_key)?.photo_url;if(override&&/^https:\/\//i.test(override))return override;const m=D.media[p.player_key];return m&&/^https:\/\/(a\.)?espncdn\.com\//.test(m.url||"")?m.url:""}
 function playerCard(p){
  const r=R.get(p.player_key),g=P.get(p.player_key),src=portrait(p);
@@ -345,7 +353,7 @@ const height=v=>v?Math.floor(Number(v)/12)+"′"+Number(v)%12+"″":"—";
 function measurements(a){if(!a)return '<p class="note">Verified combine testing is not yet available for this player. Missing drills are never estimated.</p>';let rows=[["Height",height(a.height_in)],["Weight",a.weight_lb?a.weight_lb+" lb":"—"],["40-yard dash",a.forty_seconds?a.forty_seconds+"s":"Not recorded"],["Vertical jump",a.vertical_in?a.vertical_in+"″":"Not recorded"],["Broad jump",a.broad_in?a.broad_in+"″":"Not recorded"],["3-cone",a.three_cone_seconds?a.three_cone_seconds+"s":"Not recorded"]];return '<div class="measureGrid">'+rows.map(x=>'<div class="measure"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong></div>').join("")+'</div><p class="tiny" style="margin-top:15px"><a class="sectionlink" href="'+esc(a.source_url||"#")+'" target="_blank" rel="noopener">Source: '+esc(a.source_name||"Verified testing")+' ↗</a></p>'}
 async function detail(slug){
  const p=D.profiles.find(x=>x.player_key===slug);
- if(!p){app.innerHTML='<section class="section"><div class="wrap"><div class="empty">Player not found. <a href="/players">Back to directory</a></div></div></section>';return}
+ if(!p){if(staticProfileForPath())return;app.innerHTML='<section class="section"><div class="wrap"><div class="empty">Player not found. <a href="/players">Back to directory</a></div></div></section>';return}
  const related=filmList().filter(v=>v.player_key===slug);
  return window.BBB_PROFILE_V5({app,p,r:R.get(slug),g:P.get(slug),a:A.get(slug),s:S.get(slug),sample:SAMPLES[slug],photo:portrait(p),videos:related,prospects:D.prospects,profiles:D.profiles,esc,stat,section,bbbDb,setTitle});
 }
@@ -514,11 +522,12 @@ async function load(){
     if(playerKey!==requested)history.replaceState(history.state,"","/scouting/"+encodeURIComponent(playerKey)+location.search+location.hash);
   }
   const profileFilter=profile?"&player_key=eq."+encodeURIComponent(playerKey):"";
+  const staticProfile=profile?staticProfileForPath():null;
   const remembered=pageCache.get(path);
   // Always re-read live prospect grades after navigation, including a previously visited profile.
   const liveProspectRoute=profile||["/","/draft","/players","/film","/dynasty/compare"].includes(path);
   const hasFreshCopy=!liveProspectRoute&&remembered&&Date.now()-remembered.savedAt<PAGE_CACHE_MS;
-  if(!hasFreshCopy&&path!=="/"&&!(path==="/draft"&&staticDraft&&staticDraft.dataset.route===location.pathname.replace(/\/$/,""))){
+  if(!staticProfile&&!hasFreshCopy&&path!=="/"&&!(path==="/draft"&&staticDraft&&staticDraft.dataset.route===location.pathname.replace(/\/$/,""))){
     setTitle(profile?"Player Scouting":path==="/players"?"Players":path==="/draft"?"NFL Draft":path==="/film"?"Film Room":"Player Comparison");
     app.innerHTML='<section class="section"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD</div><div class="bbb-route-loading" role="status">Opening '+esc(profile?"scouting profile":path==="/players"?"player directory":path==="/draft"?"draft board":path==="/film"?"film room":"player comparison")+'…</div></div></section>';
   }
@@ -575,12 +584,12 @@ async function load(){
   if(hasFreshCopy){
     nextData=remembered.data;
   }else{
-    const results={};
+    const results={failedKeys:[]};
     const imagesNeeded=profile||path==="/"||path==="/players"||path==="/draft"||path==="/dynasty/compare";
     await Promise.all([
       ...queries.map(async q=>{
         try{results[q.key]=await bbbDb(q.table,q.params)||[]}
-        catch(error){console.warn("Failed loading "+q.key,error);results[q.key]=[]}
+        catch(error){console.warn("Failed loading "+q.key,error);results.failedKeys.push(q.key);results[q.key]=[]}
       }),
       imagesNeeded?assetHeadshots().then(images=>{results.media=images}):Promise.resolve()
     ]);
@@ -593,6 +602,7 @@ async function load(){
     }
   }
   if(visit!==activeRoute)return;
+  if(staticProfile&&app.contains(staticProfile)&&(!nextData.profiles?.some(p=>p.player_key===playerKey)||nextData.failedKeys?.some(key=>["profiles","selectedProspect","scouting","ranks"].includes(key))))return;
   for(const key of ["profiles","ranks","prospects","athletics","scouting","videos","films"])
     D[key]=nextData[key]||[];
   // Fetch the selected prospect's entire published report independently of the
@@ -621,8 +631,13 @@ function localRoute(path){
 }
 const renderRoute=()=>{
  window.BBB_SITE_METRICS?.route();
+ const pendingPath=location.pathname;
+ const fallback=staticProfileForPath()?{html:app.innerHTML,title:document.title}:null;
+ const visit=activeRoute+1;
  return load().catch(error=>{
   console.error("Scouting route failed",error);
+  if(visit!==activeRoute||location.pathname!==pendingPath)return;
+  if(fallback){app.innerHTML=fallback.html;document.title=fallback.title;return;}
   app.innerHTML='<section class="section"><div class="wrap"><div class="empty">That section could not load. <a href="'+esc(location.pathname)+'">Retry page</a></div></div></section>';
 });
 };
