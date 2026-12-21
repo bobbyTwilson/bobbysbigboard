@@ -426,18 +426,63 @@ if(!production){
  }
  const notFound=await get('404.html');
  contains(notFound,['noindex,nofollow','Player profile not found'],'missing player page');
- const scoutingRoute=config.routes.find(x=>x.status===404&&x.src.includes('/scouting/'));
- assert(scoutingRoute,'unknown scouting URLs do not receive HTTP 404');
  const firstMatching=path=>config.routes.find(x=>{
   if(typeof x.src!=='string')return false;
   try{return new RegExp(x.src).test(path)}catch{return false}
  });
- const known=firstMatching('/scouting/drew-mestemaker');
- const unknown=firstMatching('/scouting/a-player-who-definitely-does-not-exist-xxxyyybbb');
- assert(known&&known.dest==='/seo/scouting/$1.html',
-  'real scouting pages are not routed to player HTML');
- assert(unknown&&unknown.status===404,
-  'nonexistent scouting URLs would return an indexable 200');
+ for(const path of ['/scouting/drew-mestemaker','/scouting/a-player-who-definitely-does-not-exist-xxxyyybbb','/draft/2027','/draft/2027/wr','/sitemap.xml']){
+  const route=firstMatching(path);
+  assert(route&&route.dest.startsWith('/api/scouting-live?path='),'SEO route is not live: '+path);
+ }
 }
+// Exercise the packaged handler with a synthetic report added AFTER the build.
+// The test does not change or query the production database.
+const liveDir='.vercel/output/functions/api/scouting-live.func';
+const snapshot=JSON.parse(await readFile(liveDir+'/snapshot.json','utf8'));
+assert(snapshot.publicBuild===production,'SEO runtime environment disagrees with build');
+const {default:liveSeo}=await import('./'+liveDir+'/index.mjs');
+const testSlug='bbb-seo-synthetic-new-prospect';
+const testPlayer={player_key:testSlug,name:'Synthetic New Prospect',pos:'WR',college:'Test University',draft_year:2027};
+const testGrade={player_key:testSlug,name:testPlayer.name,pos:'WR',year:2027,grade:77,traits:{speed:8,catching:4,route_running:4},
+ overview:'This is an intentionally synthetic test evaluation for verifying that a newly recorded prospect renders immediately. It describes separation, hands, and route timing without appearing in production data.'};
+const testData={site_profiles:[...snapshot.profileRows,testPlayer],site_prospects:[...snapshot.gradeRows,testGrade],site_dynasty:snapshot.rankingRows};
+const savedFetch=globalThis.fetch;
+const invoke=async(url,method='GET')=>{
+ const headers={};
+ const response={statusCode:200,setHeader(key,val){headers[key.toLowerCase()]=val},end(body=''){this.body=body}};
+ await liveSeo({url,method},response);
+ return {...response,headers};
+};
+try{
+ globalThis.fetch=async url=>{
+  const parsed=new URL(url),table=parsed.pathname.split('/').pop();
+  let rows=testData[table]||[];
+  const playerKey=parsed.searchParams.get('player_key');
+  if(playerKey)rows=rows.filter(row=>'eq.'+row.player_key===playerKey);
+  const offset=Number(parsed.searchParams.get('offset')||0),limit=Number(parsed.searchParams.get('limit')||500);
+  return {ok:true,json:async()=>rows.slice(offset,offset+limit)};
+ };
+ const direct=await invoke('/scouting/'+testSlug);
+ assert(direct.statusCode===200&&direct.body.includes('Synthetic New Prospect')&&direct.body.includes('<h2>Scouting report</h2>'),'a new report must render before another build');
+ assert(direct.body.includes('content="'+(production?'index,follow':'noindex,nofollow')+'"'),'live robots policy incorrect');
+ assert(direct.body.includes('href="https://bobbysbigboard.com/scouting/'+testSlug+'"'),'newly created page canonical missing');
+ assert(direct.headers['x-bbb-seo-source']==='live','new report used a stale build snapshot');
+ const rewritten=await invoke('/api/scouting-live?path=/scouting/'+testSlug);
+ assert(rewritten.statusCode===200&&rewritten.body===direct.body,'SEO function rewrite disagrees with direct path');
+ const sitemapLive=await invoke('/sitemap.xml');
+ assert(sitemapLive.statusCode===200&&sitemapLive.body.includes('/scouting/'+testSlug+'</loc>'),'live sitemap did not discover newly graded player');
+ const board=await invoke('/draft/2027/wr');
+ assert(board.statusCode===200&&board.body.includes('/scouting/'+testSlug),'live draft board did not discover newly graded player');
+ const unknown=await invoke('/scouting/bbb-not-a-real-person-404-test');
+ assert(unknown.statusCode===404,'unknown profiles must return actual HTTP 404');
+ const thin=await invoke('/scouting/wyatt-young');
+ if(thin.body.includes('content="noindex,follow"'))assert(thin.headers['cache-control']==='no-store','unpublished profile must not be cached');
+ globalThis.fetch=async()=>{throw new Error('Synthetic temporary data outage')};
+ const fallback=await invoke('/scouting/drew-mestemaker');
+ assert(fallback.statusCode===200&&fallback.body.includes('Drew Mestemaker')&&fallback.headers['x-bbb-seo-source']==='build-snapshot','known report must survive a data outage');
+ assert(fallback.headers['cache-control']==='no-store','outage fallback must not hide a later recovery');
+ const unavailable=await invoke('/scouting/'+testSlug);
+ assert(unavailable.statusCode===503,'unknown-to-snapshot profile during data outage must be retryable, not a false 404');
+}finally{globalThis.fetch=savedFetch;}
 await access(root+'/admin-film-v1.js');
 console.log('BBB release audit passed: admin editing and publishing, private access markers, client scripts, '+(production?'canonical/indexing and HTTP 404 routes':'preview noindex and free tools')+'.');

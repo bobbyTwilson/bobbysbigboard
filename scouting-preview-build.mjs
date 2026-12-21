@@ -1,5 +1,6 @@
 import {readFile,writeFile,copyFile,mkdir,readdir} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
+import {createSeoRenderer,landing,VALID_SLUG,PROFILE_COLUMNS,GRADE_COLUMNS,RANK_COLUMNS} from './scouting-seo-render.mjs';
 const root='.vercel/output/static';
 const original=await readFile(root+'/index.html','utf8');
 await mkdir(root+'/dynasty-engine',{recursive:true});
@@ -116,47 +117,30 @@ const metadataFunctionDir='.vercel/output/functions/api/youtube-meta.func';
 await mkdir(metadataFunctionDir,{recursive:true});
 await copyFile('scouting-youtube-meta.mjs',metadataFunctionDir+'/index.mjs');
 await writeFile(metadataFunctionDir+'/.vc-config.json',JSON.stringify({runtime:'nodejs22.x',handler:'index.mjs',launcherType:'Nodejs',maxDuration:10,shouldAddHelpers:true}));
-/* Search/social metadata is emitted into actual HTML at build time for public
-   crawlers. Preview deployments remain noindex and disallow crawling. */
-const htmlEscape=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const canonical='https://bobbysbigboard.com';
-const metaPage=(source,{title,description,path,robots})=>{
-  let doc=source.replace(/<title>[\s\S]*?<\/title>/i,'<title>'+htmlEscape(title)+'</title>')
-    .replace(/<meta name="robots" content="[^"]*">/i,'<meta name="robots" content="'+(publicBuild?(robots||'index,follow'):'noindex,nofollow')+'">');
-  const metadata=[
-   '<meta name="description" content="'+htmlEscape(description)+'">',
-   '<link rel="canonical" href="'+canonical+htmlEscape(path)+'">',
-   '<meta property="og:type" content="website">',
-   '<meta property="og:site_name" content="Bobby’s Big Board">',
-   '<meta property="og:title" content="'+htmlEscape(title)+'">',
-   '<meta property="og:description" content="'+htmlEscape(description)+'">',
-   '<meta property="og:url" content="'+canonical+htmlEscape(path)+'">',
-   '<meta property="og:image" content="'+canonical+'/bbb-share.webp">',
-   '<meta name="twitter:card" content="summary_large_image">',
-   '<meta name="twitter:title" content="'+htmlEscape(title)+'">',
-   '<meta name="twitter:description" content="'+htmlEscape(description)+'">'
-  ].join('');
-  return doc.replace('</head>',metadata+'</head>');
-};
-let publicSitemap='';
-let routedProfileSlugs=[];
-const draftStaticRoutes=[],draftIndexableRoutes=[];
+/* Both build snapshots and live routes generate identical public report HTML. */
+const liveFunctionDir='.vercel/output/functions/api/scouting-live.func';
 {
- const landing=[
-  ['','Film, Scouting & Dynasty Rankings','Detailed football scouting reports, player film breakdowns, draft prospects and Superflex dynasty rankings from Bobby’s Big Board.'],
-  ['players','Football Player Scouting Database','Explore NFL and college prospect scouting, verified athletic profiles, player grades, production, and connected game film.'],
-  ['film','Football Film Room','Watch original NFL and draft prospect film breakdowns from Bobby’s Big Board with player-linked scouting reports.'],
-  ['draft','NFL Draft Prospects & Scouting Grades','Explore independently graded draft prospects, trait breakdowns, college backgrounds, athletic testing and film.'],
-  ['dynasty/rankings','Superflex Dynasty Top 500 Rankings','Current Bobby’s Big Board Superflex dynasty rankings, position rankings and player values.'],
-  ['dynasty/trade','Dynasty Trade Calculator','Evaluate fantasy football dynasty trades and player values with the existing BBB trade engine.'],
-  ['dynasty/rookies','Rookie Dynasty Rankings','Rookie dynasty fantasy football rankings with independent player scouting context.'],
-  ['dynasty/compare','Compare Football Players','Compare player rankings, dynasty value, scouting and production side by side.'],
-  ['dynasty/movers','Dynasty Ranking Movers','Risers and fallers in Bobby’s Big Board dynasty rankings.'],
-  ['dynasty/updates','Player Updates & Rankings Context','Read natural-language player updates, injuries and roster context for dynasty fantasy football.'],
-  ['terms','Terms of Service','Terms of Service for Bobby’s Big Board football analysis and membership features.'],
-  ['privacy','Privacy Policy','How Bobby’s Big Board handles account, membership and fantasy-football data.'],
-  ['billing','BBB+ Billing Policy','Subscription billing and cancellation terms for BBB+ memberships.']
- ];
+ const API=process.env.BBB_SUPABASE_URL;
+ const KEY=process.env.BBB_SUPABASE_KEY;
+ if(!API||!KEY)throw new Error('Missing public Supabase build credentials for scouting SEO');
+ async function publicRows(table,columns){
+  const all=[];
+  for(let offset=0;offset<5000;offset+=500){
+   const query=new URLSearchParams({select:columns,order:'player_key.asc',limit:'500',offset:String(offset)});
+   const res=await fetch(API+'/rest/v1/'+table+'?'+query,{headers:{apikey:KEY}});
+   if(!res.ok)throw new Error('Scouting SEO public '+table+' fetch '+res.status);
+   const rows=await res.json();
+   if(!Array.isArray(rows))throw new Error('Scouting SEO '+table+' returned non-list data');
+   all.push(...rows);
+   if(rows.length<500)return all;
+  }
+  throw new Error('Scouting SEO public view exceeds safe build limit: '+table);
+ }
+ const [profileRows,gradeRows,rankingRows]=await Promise.all([
+  publicRows('site_profiles',PROFILE_COLUMNS),publicRows('site_prospects',GRADE_COLUMNS),publicRows('site_dynasty',RANK_COLUMNS)
+ ]);
+ const renderer=createSeoRenderer({preview,publicBuild,profileRows,gradeRows,rankingRows});
+ const {metaPage,draftPage,draftNav,draftYears,positionNames,currentYear}=renderer;
  const directory=root+'/seo/scouting';
  await mkdir(directory,{recursive:true});
  await mkdir(directory+'/landing',{recursive:true});
@@ -165,157 +149,52 @@ const draftStaticRoutes=[],draftIndexableRoutes=[];
  for(const [path,title,description] of landing.slice(1)){
   await writeFile(directory+'/landing/'+path.replaceAll('/','-')+'.html',metaPage(preview,{title:title+' | Bobby’s Big Board',description,path:'/'+path}));
  }
-
- // Google Search needs meaningful, player-specific HTML even before client-side
- // Supabase hydration. The previous template rendered the exact same generic
- // paragraph for every profile and could be classified as thin / soft 404.
- const API=process.env.BBB_SUPABASE_URL;
- const KEY=process.env.BBB_SUPABASE_KEY;
- if(!API||!KEY)throw new Error('Missing public Supabase build credentials for scouting SEO');
- async function publicRows(table,query){
-  const res=await fetch(API+'/rest/v1/'+table+'?'+query,{headers:{apikey:KEY}});
-  if(!res.ok)throw new Error('Scouting SEO public '+table+' fetch '+res.status);
-  const rows=await res.json();
-  if(!Array.isArray(rows))throw new Error('Scouting SEO '+table+' returned non-list data');
-  return rows;
- }
- const [profileRows,gradeRows,rankingRows]=await Promise.all([
-  publicRows('site_profiles','select=player_key,name,pos,team,college,draft_year,overall_breakdown,latest_weekly_update,weekly_update_date,breakdown_updated&limit=1000'),
-  publicRows('site_prospects','select=player_key,name,pos,year,grade,comp,traits,overview,strengths,concerns,projection,development_plan,comp_explanation&limit=600'),
-  publicRows('site_dynasty','select=player_key,name,pos,team,rank,pr,overview,latest_update,weekly_update_date&limit=600')
- ]);
- const byProfile=new Map(profileRows.map(row=>[row.player_key,row]));
- const byGrade=new Map(gradeRows.map(row=>[row.player_key,row]));
- const byRank=new Map(rankingRows.map(row=>[row.player_key,row]));
- const normalize=value=>String(value??'').replace(/\s+/g,' ').trim();
- // These are placeholder/auto-NFL narratives, not a usable college or player
- // report. Never publish them as substantive Google-indexable content.
- const filler=/not attached to an active NFL offense|has not logged a \d{4} offensive stat line yet|(?:no sourced|do not have a sourced) \d{4} NFL offensive box score|is a developmental receiver whose dynasty upside depends|no (?:current )?NFL team listed|a complete player scouting evaluation has not been published/i;
- const useful=value=>{const s=normalize(value);return s.length>=115&&!filler.test(s)?s:''};
- const clipText=(v,n=1000)=>{const s=normalize(v);return s.length>n?s.slice(0,n).replace(/\s+\S*$/,'')+'…':s};
- const facts=(label,value)=>value!=null&&String(value).trim()!==''?
-   '<div class="bbb-seo-fact"><dt>'+htmlEscape(label)+'</dt><dd>'+htmlEscape(value)+'</dd></div>':'';
- const currentYear=2027;
- const positionNames={QB:'Quarterback',RB:'Running Back',WR:'Wide Receiver',TE:'Tight End'};
- const draftYears=[...new Set([2027,2028,...gradeRows.map(g=>Number(g.year)).filter(y=>Number.isInteger(y)&&y>=2000&&y<=2100)])].sort((a,b)=>b-a);
- const draftNav=year=>'<nav class="bbb-position-grid bbb-static-position-nav" aria-label="Draft position rankings"><a href="/draft/'+year+'"><strong>All prospects</strong><small>Big board →</small></a>'+Object.entries(positionNames).map(([pos,name])=>'<a href="/draft/'+year+'/'+pos.toLowerCase()+'"><strong>'+htmlEscape(name)+'</strong><small>'+pos+' rankings →</small></a>').join('')+'</nav>';
- const boardRows=(year,pos)=>gradeRows.filter(g=>(year==='all'||Number(g.year)===year)&&(!pos||g.pos===pos)&&g.grade!=null&&Number.isFinite(Number(g.grade))&&/^[a-z0-9-]+$/.test(g.player_key)).sort((a,b)=>Number(b.grade)-Number(a.grade)||String(a.name).localeCompare(String(b.name)));
- const draftPage=(year,pos,route)=>{
-   const rows=boardRows(year,pos);
-   const label=(year==='all'?'All-Time NFL Draft':year+' NFL Draft')+' '+(pos?positionNames[pos]+' Rankings':'Big Board');
-   const content='<section class="section bbb-static-draft" data-bbb-static-draft data-route="'+htmlEscape(route)+'"><div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · INDEPENDENT FILM SCOUTING</div><h1>'+htmlEscape(label)+'</h1><p class="lead">Original scouting reports and prospect grades by Bobby Wilson. Free to read. Rankings reflect recorded evaluations, not official draft declarations.</p>'+draftNav(year)+'<nav class="bbb-class-switcher" aria-label="Draft classes">'+['all',...draftYears].map(y=>'<a class="bbb-class-choice'+(y===year?' active':'')+'" href="/draft/'+y+(pos?'/'+pos.toLowerCase():'')+'"><strong>'+(y==='all'?'All-Time Big Board':y+' Draft')+'</strong><small>'+boardRows(y,null).length+' graded</small></a>').join('')+'</nav>'+(rows.length?'<div class="bbb-static-table"><table><thead><tr><th scope="col">Rank</th><th scope="col">Prospect</th><th scope="col">Position</th><th scope="col">Class</th><th scope="col">College</th><th scope="col">BBB grade</th></tr></thead><tbody>'+rows.map(g=>'<tr><td>'+(boardRows(year,null).findIndex(x=>x.player_key===g.player_key)+1)+'</td><td><a href="/scouting/'+htmlEscape(g.player_key)+'">'+htmlEscape(g.name)+'</a></td><td>'+htmlEscape(g.pos)+'</td><td>'+htmlEscape(g.year)+'</td><td>'+htmlEscape(byProfile.get(g.player_key)?.college||'—')+'</td><td>'+htmlEscape(Number(g.grade).toFixed(1))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Scouting grades for this group are not published yet. Browse the other positions for recorded evaluations.</p>')+'<p><a class="sectionlink" href="/film">Watch film breakdowns →</a> · <a class="sectionlink" href="/dynasty/rankings">Explore dynasty rankings →</a></p></div></section>';
-   const path=route==='/draft'?'/draft/'+year:route;
-   const doc=metaPage(preview,{title:label+' & Scouting Reports | Bobby’s Big Board',description:'Free '+label.toLowerCase()+' with independent grades, player profiles and original scouting reports by Bobby Wilson.',path,robots:rows.length?'index,follow':'noindex,follow'}).replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+content+'</main>');
-   if(!doc.includes(content))throw new Error('Draft SEO markup was not generated for '+route);
-   return {doc,rows};
- };
  const draftRoot=draftPage(currentYear,null,'/draft');
  if(!draftRoot.rows.length)throw new Error('Draft SEO board missing graded players');
  await writeFile(directory+'/landing/draft.html',draftRoot.doc);
  for(const year of ['all',...draftYears])for(const pos of [null,...Object.keys(positionNames)]){
    const route='/draft/'+year+(pos?'/'+pos.toLowerCase():'');
    const file='draft-'+year+(pos?'-'+pos.toLowerCase():'')+'.html';
-   const {doc,rows}=draftPage(year,pos,route);
+   const {doc}=draftPage(year,pos,route);
    await writeFile(directory+'/landing/'+file,doc);
-   draftStaticRoutes.push({src:route+'/?$',dest:'/seo/scouting/landing/'+file});
-   if(rows.length)draftIndexableRoutes.push(route);
  }
  const homeContent='<section class="hero"><div class="wrap"><div class="eyebrow">INDEPENDENT FOOTBALL SCOUTING</div><h1>Football, beyond the box score.</h1><p class="lead">Free original NFL Draft scouting reports, film breakdowns, player grades and dynasty football tools by Bobby Wilson.</p><div class="actions"><a class="primary" href="/draft/2027">2027 NFL Draft Big Board →</a><a class="secondary" href="/film">Film Room →</a><a class="secondary" href="/draft/all">All-Time Big Board →</a></div></div></section><section class="section"><div class="wrap"><h2>Explore the 2027 class</h2>'+draftNav(2027)+'<h2>More football analysis</h2><p><a href="/players">Player directory</a> · <a href="/dynasty/rankings">Superflex Top 500</a> · <a href="/dynasty/trade">Trade calculator</a> · <a href="/dynasty/rookies">Rookie rankings</a></p></div></section>';
  await writeFile(root+'/index.html',metaPage(preview,{title:'NFL Draft Scouting, Film & Dynasty Rankings | Bobby’s Big Board',description:'Free original NFL Draft reports, prospect grades, football film breakdowns and Superflex dynasty rankings by Bobby Wilson.',path:'/'}).replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+homeContent+'</main>'));
- const profileFiles=await readdir(profileDir);
- const profileSlugs=[],indexableSlugs=[];
- const skipAliases=new Set(['michael-penix','ben-sinnot','lequint-allen','erick-all']);
- for(const filename of profileFiles){
-  if(!filename.endsWith('.html'))continue;
-  const slug=filename.slice(0,-5);
-  const old=await readFile(profileDir+'/'+filename,'utf8');
-  const oldTitle=old.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'';
-  const fallbackName=oldTitle.replace(/&amp;/g,'&').split(/\s+(?:\d{4}\s+)?(?:Dynasty|NFL Draft|Scouting|Player|Stats|Fantasy)\b|\s+\|/i)[0].trim()
-    ||slug.split('-').map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' ');
-  const p=byProfile.get(slug)||{},g=byGrade.get(slug)||{},r=byRank.get(slug)||{};
-  const person=p.name||g.name||r.name||fallbackName;
-  const pos=p.pos||g.pos||r.pos||'';
-  const team=p.team||r.team||'';
-  const college=p.college||'';
-  const draftYear=g.year||p.draft_year||'';
-  const ownedReport=useful(g.overview);
-  const analysis=ownedReport||useful(p.overall_breakdown)||useful(r.overview);
-  const futureProspect=Number(draftYear)>new Date().getUTCFullYear();
-  const note=futureProspect?'':useful(p.latest_weekly_update||r.latest_update);
-  const traitRows=Object.entries(g.traits&&typeof g.traits==='object'?g.traits:{})
-   .filter(([name,value])=>name&&Number.isFinite(Number(value)))
-   .slice(0,8);
-  const graded=g.grade!=null&&Number.isFinite(Number(g.grade))&&traitRows.length>=3;
-  const canIndex=!skipAliases.has(slug)&&Boolean(analysis||note||graded);
-  const gradeCaption=graded?Number(g.grade).toFixed(1)+'/100':'';
-  const context=[pos,team&&team!=='FA'?team:'',college, draftYear?draftYear+' draft class':''].filter(Boolean).join(' · ');
-  const hasRecordedGrade=g.grade!=null&&String(g.grade).trim()!==''&&Number.isFinite(Number(g.grade));
-  const hasClass=Number.isInteger(Number(draftYear))&&Number(draftYear)>=2000&&Number(draftYear)<=2100;
-  const title=person+' — '+(hasRecordedGrade&&hasClass?draftYear+' NFL Draft Scouting Report & Grade':futureProspect&&analysis?draftYear+' NFL Draft Scouting Report':'Football Scouting & Dynasty')+' | Bobby’s Big Board';
-  const description=clipText([person,hasRecordedGrade&&hasClass?draftYear+' NFL Draft scouting report':context,hasRecordedGrade?'BBB grade: '+Number(g.grade).toFixed(1)+'/100':'',analysis||note||g.comp&&'Pro comparison: '+g.comp].filter(Boolean).join('. '),165);
-  const details='<dl class="bbb-seo-details" aria-label="Verified player information">'+
-   facts('Position',pos)+facts('NFL team',team&&team!=='FA'?team:'')+
-   facts('College',college)+facts('Draft class',draftYear)+
-   facts('BBB prospect grade',gradeCaption)+facts('Pro comparison',graded?g.comp:'')+
-   facts('BBB dynasty rank',r.rank!=null?'#'+r.rank:'')+'</dl>';
-  const gradeDetails=graded?
-   '<section class="bbb-seo-grade"><h2>Prospect evaluation</h2><p>Bobby’s Big Board rates '+htmlEscape(person)+' '+htmlEscape(gradeCaption)+
-   (g.comp?' with a stylistic NFL comparison to '+htmlEscape(g.comp)+'.':'.')+
-   ' These are the recorded scouting traits, not estimates.</p><ul>'+
-   traitRows.map(([name,value])=>'<li>'+htmlEscape(name)+': '+htmlEscape(value)+'</li>').join('')+
-   '</ul></section>':'';
-  const reportBlock=analysis?'<section class="bbb-seo-report"><h2>Scouting report</h2><p>'+htmlEscape(clipText(analysis,1800))+'</p></section>':'';
-  const publishedSections=[['How he wins',g.strengths],['Areas for improvement',g.concerns],['NFL projection',g.projection],['Development plan',g.development_plan],['Pro comparison explanation',g.comp_explanation]].filter(([,v])=>String(v??'').trim()).map(([label,v])=>'<section class="bbb-seo-report"><h2>'+htmlEscape(label)+'</h2><p>'+htmlEscape(v)+'</p></section>').join('');
-  const updateBlock=note?'<section class="bbb-seo-update"><h2>Latest player evaluation</h2><p>'+htmlEscape(clipText(note,1150))+'</p></section>':'';
-  const staticProfile='<section class="section bbb-seo-player-intro" id="bbbSeoPlayerIntro" data-route="/scouting/'+htmlEscape(slug)+'" aria-label="Player scouting overview">'+
-   '<div class="wrap"><div class="eyebrow">BOBBY’S BIG BOARD · PLAYER SCOUTING</div><h1>'+htmlEscape(person)+'</h1>'+
-   (context?'<p class="bbb-seo-context">'+htmlEscape(context)+'</p>':'')+
-   details+reportBlock+publishedSections+gradeDetails+updateBlock+
-   (!canIndex?'<p>Scouting coverage is being prepared. A full evaluation has not yet been published for this player.</p>':'')+
-   '<nav aria-label="Explore more football analysis">'+(hasRecordedGrade&&hasClass?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'">'+htmlEscape(draftYear)+' NFL Draft Big Board</a> · '+(positionNames[pos]?'<a class="sectionlink" href="/draft/'+htmlEscape(draftYear)+'/'+pos.toLowerCase()+'">'+htmlEscape(positionNames[pos])+' Rankings</a> · ':''):'')+'<a class="sectionlink" href="/film">Film Room</a> · <a class="sectionlink" href="/players">Player Directory</a> · <a class="sectionlink" href="/draft">NFL Draft Hub</a></nav></div></section>';
-  const seoShell=metaPage(preview,{title,description,path:'/scouting/'+slug,robots:canIndex?'index,follow':'noindex,follow'});
-  let staticDoc=seoShell.replace(/<main id="app">[\s\S]*?<\/main>/,'<main id="app">'+staticProfile+'</main>');
-  if(!staticDoc.includes('id="bbbSeoPlayerIntro"'))throw new Error('Player-specific SEO HTML was not generated for '+slug);
-  staticDoc=staticDoc.replace('</head>','<style>.bbb-seo-player-intro{padding:38px 0 65px}.bbb-seo-player-intro .wrap{max-width:950px}.bbb-seo-player-intro h1{font-size:clamp(38px,6vw,66px);line-height:1.1;margin:10px 0 18px}.bbb-seo-context{color:#add9bb;font-weight:750}.bbb-seo-details{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}.bbb-seo-fact{padding:10px 13px;min-width:100px;border-radius:9px;background:#0b2617;border:1px solid #285c3f}.bbb-seo-fact dt{font-size:10px;color:#8cad95;text-transform:uppercase}.bbb-seo-fact dd{font-size:14px;margin:4px 0 0;color:#e7ffec}.bbb-seo-player-intro section{margin:20px 0}.bbb-seo-player-intro h2{font-size:20px;margin:16px 0 8px}.bbb-seo-player-intro p,.bbb-seo-player-intro li{font-size:14px;line-height:1.75;color:#c8dacd}.bbb-seo-grade ul{columns:2;max-width:670px}.bbb-seo-player-intro nav{margin-top:24px}</style></head>');
-  await writeFile(directory+'/'+slug+'.html',staticDoc);
-  profileSlugs.push(slug);
-  if(canIndex&&!skipAliases.has(slug))indexableSlugs.push({slug,modified:p.weekly_update_date||p.breakdown_updated||null});
- }
- routedProfileSlugs=profileSlugs.slice();
- const siteRoutes=landing.map(x=>x[0]).filter(x=>!['terms','privacy','billing','draft'].includes(x));
- const urls=[...siteRoutes.map(x=>({url:canonical+'/'+x,modified:null})),
-  ...draftIndexableRoutes.map(path=>({url:canonical+path,modified:null})),
-  ...indexableSlugs.map(x=>({url:canonical+'/scouting/'+x.slug,modified:x.modified}))];
- publicSitemap='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+
-  urls.map(({url,modified})=>'  <url><loc>'+htmlEscape(url)+'</loc>'+(modified&&/^\d{4}-\d{2}-\d{2}/.test(modified)?'<lastmod>'+htmlEscape(String(modified).slice(0,10))+'</lastmod>':'')+'</url>').join('\n')+'\n</urlset>\n';
- await writeFile(root+'/sitemap.xml',publicSitemap);
- if(indexableSlugs.length<400)throw new Error('Scouting SEO coverage unexpectedly low: '+indexableSlugs.length+' eligible pages');
- console.log('Scouting SEO: '+profileSlugs.length+' player routes; '+indexableSlugs.length+' with substantive static content and indexable canonicals. Thin profiles are noindex and absent from sitemap.');}
 
-// Only known generated slugs route to static HTML; unknown paths hit 404.
-const scoutingGroups=new Map();
-for(const slug of routedProfileSlugs){
- if(!/^[a-z0-9-]+$/.test(slug))continue;
- const key=slug[0],group=scoutingGroups.get(key)||[];
- group.push(slug);scoutingGroups.set(key,group);
+ const legacy=(await readdir(profileDir)).filter(f=>f.endsWith('.html')).map(f=>f.slice(0,-5));
+ const slugs=[...new Set([...legacy,...profileRows.map(p=>p.player_key),...gradeRows.map(p=>p.player_key),...rankingRows.map(p=>p.player_key)])].filter(slug=>VALID_SLUG.test(slug));
+ for(const slug of slugs){
+  const fallbackName=slug.split('-').map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join(' ');
+  const profile=renderer.profilePage(slug,fallbackName);
+  if(profile)await writeFile(directory+'/'+slug+'.html',profile.doc);
+ }
+ const sitemap=renderer.sitemap();
+ if(sitemap.eligible<400)throw new Error('Scouting SEO coverage unexpectedly low: '+sitemap.eligible+' eligible pages');
+ await writeFile(root+'/sitemap.xml',sitemap.xml);
+ // Package only the public build data and shared template, never API credentials.
+ await mkdir(liveFunctionDir,{recursive:true});
+ await copyFile('scouting-seo-live.mjs',liveFunctionDir+'/index.mjs');
+ await copyFile('scouting-seo-render.mjs',liveFunctionDir+'/scouting-seo-render.mjs');
+ await writeFile(liveFunctionDir+'/template.html',preview);
+ await writeFile(liveFunctionDir+'/snapshot.json',JSON.stringify({publicBuild,profileRows,gradeRows,rankingRows}));
+ await writeFile(liveFunctionDir+'/.vc-config.json',JSON.stringify({runtime:'nodejs22.x',handler:'index.mjs',launcherType:'Nodejs',maxDuration:30,shouldAddHelpers:true}));
+ console.log('Scouting SEO: '+slugs.length+' snapshot player routes; '+sitemap.eligible+' live-eligible pages. Live profile, draft board and sitemap renderer packaged.');
 }
-const scoutingStaticRoutes=[...scoutingGroups.values()].map(slugs=>({
- src:'/scouting/('+slugs.sort((a,b)=>b.length-a.length).join('|')+')/?$',
- dest:'/seo/scouting/$1.html'
-}));
 let config=JSON.parse(await readFile('.vercel/output/config.json','utf8'));
 config.routes=[
  {src:'/players/?',dest:'/seo/scouting/landing/players.html'},
  {src:'/film/?',dest:'/seo/scouting/landing/film.html'},
- {src:'/draft/?',dest:'/seo/scouting/landing/draft.html'},
- ...draftStaticRoutes,
+ {src:'/sitemap\\.xml$',dest:'/api/scouting-live?path=/sitemap.xml'},
+ {src:'/draft/?$',dest:'/api/scouting-live?path=/draft'},
+ {src:'/draft/(all|[0-9]{4})/(qb|rb|wr|te)/?$',dest:'/api/scouting-live?path=/draft/$1/$2'},
+ {src:'/draft/(all|[0-9]{4})/?$',dest:'/api/scouting-live?path=/draft/$1'},
  {src:'/player/([^/]+)/?',dest:'/scouting/$1',status:308},
  {src:'/scouting/michael-penix/?',dest:'/scouting/michael-penix-jr',status:308},
  {src:'/scouting/ben-sinnot/?',dest:'/scouting/ben-sinnott',status:308},
  {src:'/scouting/lequint-allen/?',dest:'/scouting/lequint-allen-jr',status:308},
  {src:'/scouting/erick-all/?',dest:'/scouting/erick-all-jr',status:308},
- ...scoutingStaticRoutes,
- // An unrecognized player slug cannot be served as the homepage.
+ // Live database-backed routes pick up both new and updated scouting reports.
+ {src:'/scouting/([a-z0-9]+(?:-[a-z0-9]+)*)/?$',dest:'/api/scouting-live?path=/scouting/$1'},
  {src:'/scouting/([^/]+)/?',status:404,dest:'/404.html'},
  {src:'/dynasty/?',dest:'/index.html'},
  {src:'/dynasty/(rankings|trade|compare|rookies|movers|updates|watchlist|stats)/?',dest:'/index.html'},
@@ -334,8 +213,9 @@ config.routes=[
 ];
 await writeFile('.vercel/output/config.json',JSON.stringify(config,null,2));
 await writeFile(root+'/404.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Player not found | Bobby’s Big Board</title><style>body{margin:0;font:16px/1.6 system-ui;background:#07150c;color:#e5fae8;display:grid;place-items:center;min-height:100vh}main{max-width:620px;padding:30px}a{color:#71e3a0}</style></head><body><main><h1>Player profile not found</h1><p>This scouting page is not available. You can browse all recorded player evaluations in the directory.</p><p><a href="/players">Player Directory</a> · <a href="/draft">NFL Draft Hub</a></p></main></body></html>');
+await copyFile(root+'/404.html',liveFunctionDir+'/404.html');
 if(publicBuild){
-  await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /admin\\nDisallow: /dynasty-engine\\nDisallow: /account\\nDisallow: /watchlist\\nDisallow: /seo\\nSitemap: https://bobbysbigboard.com/sitemap.xml\\n'.replaceAll('\\n','\n'));
+  await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /admin\\nDisallow: /dynasty-engine\\nDisallow: /account\\nDisallow: /watchlist\\nDisallow: /seo\\nDisallow: /api/scouting-live\\nSitemap: https://bobbysbigboard.com/sitemap.xml\\n'.replaceAll('\\n','\n'));
 }else{
   await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /\\n'.replaceAll('\\n','\n'));
 }
