@@ -2,6 +2,7 @@
  * as static builds. CDN caching keeps the public views off the request hot path.
  * A known-good build snapshot is retained for temporary source outages. */
 import {readFileSync} from 'node:fs';
+import {FILM_COLUMNS} from './scouting-film-seo.mjs';
 import {createSeoRenderer,VALID_SLUG,PROFILE_ALIASES,PROFILE_COLUMNS,GRADE_COLUMNS,RANK_COLUMNS} from './scouting-seo-render.mjs';
 const snapshot=JSON.parse(readFileSync(new URL('./snapshot.json',import.meta.url),'utf8'));
 const preview=readFileSync(new URL('./template.html',import.meta.url),'utf8');
@@ -19,29 +20,48 @@ async function publicRows(spec,slug){
  const [table,columns]=spec;
  const rows=[];
  const pageSize=500;
+ const film=table==='site_bbb_film_catalog';
  for(let offset=0;offset<5000;offset+=pageSize){
-  const params=new URLSearchParams({select:columns,order:'player_key.asc',limit:String(slug?1:pageSize),offset:String(offset)});
+  const params=new URLSearchParams({select:columns,order:film?'player_key.asc,video_id.asc':'player_key.asc',limit:String(slug&&!film?1:pageSize),offset:String(offset)});
   if(slug)params.set('player_key','eq.'+slug);
   const r=await fetch(API+'/rest/v1/'+table+'?'+params,{headers:{apikey:KEY},signal:AbortSignal.timeout(4500)});
   if(!r.ok)throw new Error('Scouting public view error: '+table+' '+r.status);
   const batch=await r.json();
   if(!Array.isArray(batch))throw new Error('Invalid scouting public view data');
   rows.push(...batch);
-  if(slug||batch.length<pageSize)return rows;
+  if((slug&&!film)||batch.length<pageSize)return rows;
  }
  throw new Error('Scouting view exceeded expected size; retained build snapshot');
 }
 async function liveData(path){
  const slug=path.startsWith('/scouting/')?path.slice('/scouting/'.length):null;
- const querySpecs=path.startsWith('/draft')?{
+ const filmRoute=path==='/film'||path.startsWith('/film/watch/')||path==='/video-sitemap.xml';
+ const filmSpec=['site_bbb_film_catalog',FILM_COLUMNS];
+ const querySpecs=filmRoute?{
+  profileRows:['site_profiles','player_key,name,pos,team,college,draft_year'],
+  gradeRows:['site_prospects','player_key,name,pos,year,grade'],
+  filmRows:filmSpec
+ }:path.startsWith('/draft')?{
   profileRows:['site_profiles','player_key,name,college'],
   gradeRows:['site_prospects','player_key,name,pos,year,grade']
- }:specs;
- const entries=await Promise.all(Object.entries(querySpecs).map(async ([key,spec])=>[key,await publicRows(spec,slug)]));
+ }:{...specs,filmRows:filmSpec};
+ if(path==='/scouting-methodology')return {};
+ const entries=await Promise.all(Object.entries(querySpecs).map(async ([key,spec])=>{
+  try{return [key,await publicRows(spec,slug)]}
+  catch(error){
+   // Film catalog interruptions must not hide current scouting reports.
+   if(slug&&key==='filmRows')return [key,[]];
+   throw error;
+  }
+ }));
  return Object.fromEntries(entries);
 }
 function render(path,data){
- const renderer=createSeoRenderer({preview,publicBuild:snapshot.publicBuild,...data});
+ const renderer=createSeoRenderer({preview,publicBuild:snapshot.publicBuild,relatedGradeRows:snapshot.gradeRows,...data});
+ if(path==='/scouting-methodology')return {status:200,body:renderer.methodology(),indexable:true};
+ if(path==='/film')return {status:200,body:renderer.filmLibrary(),indexable:renderer.filmSeo.films.length>0};
+ if(path==='/video-sitemap.xml')return {status:200,body:renderer.filmSeo.videoSitemap().xml,contentType:'application/xml; charset=utf-8',indexable:true};
+ if(path.startsWith('/film/watch/')){const v=renderer.filmSeo.watch(path.slice('/film/watch/'.length));return v?{status:200,body:v.doc,indexable:v.indexable}:null;}
  if(path==='/sitemap.xml'){
   const result=renderer.sitemap();
   if(result.eligible<400)throw new Error('Live sitemap coverage unexpectedly low');
@@ -64,6 +84,7 @@ function normalizedPath(req){
  // Vercel builds use an explicit internal rewrite query; when the original
  // path is preserved use that instead, never an arbitrary URL from the caller.
  const path=(url.pathname==='/api/scouting-live'?url.searchParams.get('path')||'':url.pathname).replace(/\/+$/,'');
+ if(path==='/film'||path==='/video-sitemap.xml'||path==='/scouting-methodology'||/^\/film\/watch\/[A-Za-z0-9_-]{11}$/.test(path))return path;
  if(path==='/sitemap.xml'||/^\/draft(?:\/(?:all|\d{4})(?:\/(?:qb|rb|wr|te))?)?$/.test(path))return path;
  if(!path.startsWith('/scouting/'))return '';
  const slug=path.slice('/scouting/'.length);
@@ -80,7 +101,7 @@ function send(req,res,result,{fallback=false,direct=false}={}){
  res.setHeader('X-BBB-SEO-Source',fallback?'build-snapshot':'live');
  res.statusCode=status;
  if(req.method==='HEAD')return res.end();
- return res.end(result?.body||missing);
+ return res.end(result?.body||(req.url.includes('/film/watch/')?missing.replace('Player profile not found','Film breakdown not found').replace('This scouting page is not available. You can browse all recorded player evaluations in the directory.','This film breakdown is not available. Browse the Film Room for published videos.').replace('href="/players">Player Directory','href="/film">Film Room'):missing));
 }
 export default async function handler(req,res){
  if(req.method!=='GET'&&req.method!=='HEAD'){
@@ -94,7 +115,8 @@ export default async function handler(req,res){
  }catch(error){
   console.error('Live SEO rendering failed:',path,error?.message);
   try{
-   const result=render(path,snapshot);
+   // Never restore a stale editorial approval for a film withdrawn since build.
+   const result=path==='/film'||path.startsWith('/film/watch/')||path==='/video-sitemap.xml'?null:render(path,{...snapshot,filmRows:[]});
    if(result)return send(req,res,result,{fallback:true});
   }catch(snapshotError){console.error('Scouting build snapshot unavailable:',snapshotError?.message)}
   res.setHeader('Retry-After','120');
@@ -104,3 +126,4 @@ export default async function handler(req,res){
   return res.end('Scouting data is temporarily unavailable. Please try again shortly.');
  }
 }
+
