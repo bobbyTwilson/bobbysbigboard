@@ -1,5 +1,6 @@
 import {readFile,writeFile,copyFile,mkdir,readdir} from 'node:fs/promises';
 import {runInNewContext} from 'node:vm';
+import {FILM_COLUMNS} from './scouting-film-seo.mjs';
 import {createSeoRenderer,landing,VALID_SLUG,PROFILE_COLUMNS,GRADE_COLUMNS,RANK_COLUMNS} from './scouting-seo-render.mjs';
 const root='.vercel/output/static';
 const original=await readFile(root+'/index.html','utf8');
@@ -126,7 +127,7 @@ const liveFunctionDir='.vercel/output/functions/api/scouting-live.func';
  async function publicRows(table,columns){
   const all=[];
   for(let offset=0;offset<5000;offset+=500){
-   const query=new URLSearchParams({select:columns,order:'player_key.asc',limit:'500',offset:String(offset)});
+   const query=new URLSearchParams({select:columns,order:table==='site_bbb_film_catalog'?'player_key.asc,video_id.asc':'player_key.asc',limit:'500',offset:String(offset)});
    const res=await fetch(API+'/rest/v1/'+table+'?'+query,{headers:{apikey:KEY}});
    if(!res.ok)throw new Error('Scouting SEO public '+table+' fetch '+res.status);
    const rows=await res.json();
@@ -136,10 +137,10 @@ const liveFunctionDir='.vercel/output/functions/api/scouting-live.func';
   }
   throw new Error('Scouting SEO public view exceeds safe build limit: '+table);
  }
- const [profileRows,gradeRows,rankingRows]=await Promise.all([
-  publicRows('site_profiles',PROFILE_COLUMNS),publicRows('site_prospects',GRADE_COLUMNS),publicRows('site_dynasty',RANK_COLUMNS)
+ const [profileRows,gradeRows,rankingRows,filmRows]=await Promise.all([
+  publicRows('site_profiles',PROFILE_COLUMNS),publicRows('site_prospects',GRADE_COLUMNS),publicRows('site_dynasty',RANK_COLUMNS),publicRows('site_bbb_film_catalog',FILM_COLUMNS)
  ]);
- const renderer=createSeoRenderer({preview,publicBuild,profileRows,gradeRows,rankingRows});
+ const renderer=createSeoRenderer({preview,publicBuild,profileRows,gradeRows,rankingRows,filmRows});
  const {metaPage,draftPage,draftNav,draftYears,positionNames,currentYear}=renderer;
  const directory=root+'/seo/scouting';
  await mkdir(directory,{recursive:true});
@@ -149,6 +150,12 @@ const liveFunctionDir='.vercel/output/functions/api/scouting-live.func';
  for(const [path,title,description] of landing.slice(1)){
   await writeFile(directory+'/landing/'+path.replaceAll('/','-')+'.html',metaPage(preview,{title:title+' | Bobby’s Big Board',description,path:'/'+path}));
  }
+ await writeFile(directory+'/landing/film.html',renderer.filmLibrary());
+ await writeFile(root+'/scouting-methodology.html',renderer.methodology());
+ const videoSitemap=renderer.filmSeo.videoSitemap();
+ await writeFile(root+'/video-sitemap.xml',videoSitemap.xml);
+ if(renderer.filmSeo.films.length<30||videoSitemap.count<25)throw new Error('Public film catalog unexpectedly incomplete');
+ console.log('Film SEO: '+renderer.filmSeo.films.length+' individual watch pages and '+videoSitemap.count+' video sitemap entries.');
  const draftRoot=draftPage(currentYear,null,'/draft');
  if(!draftRoot.rows.length)throw new Error('Draft SEO board missing graded players');
  await writeFile(directory+'/landing/draft.html',draftRoot.doc);
@@ -175,15 +182,20 @@ const liveFunctionDir='.vercel/output/functions/api/scouting-live.func';
  await mkdir(liveFunctionDir,{recursive:true});
  await copyFile('scouting-seo-live.mjs',liveFunctionDir+'/index.mjs');
  await copyFile('scouting-seo-render.mjs',liveFunctionDir+'/scouting-seo-render.mjs');
+ await copyFile('scouting-film-seo.mjs',liveFunctionDir+'/scouting-film-seo.mjs');
  await writeFile(liveFunctionDir+'/template.html',preview);
- await writeFile(liveFunctionDir+'/snapshot.json',JSON.stringify({publicBuild,profileRows,gradeRows,rankingRows}));
+ await writeFile(liveFunctionDir+'/snapshot.json',JSON.stringify({publicBuild,profileRows,gradeRows,rankingRows,filmRows}));
  await writeFile(liveFunctionDir+'/.vc-config.json',JSON.stringify({runtime:'nodejs22.x',handler:'index.mjs',launcherType:'Nodejs',maxDuration:30,shouldAddHelpers:true}));
  console.log('Scouting SEO: '+slugs.length+' snapshot player routes; '+sitemap.eligible+' live-eligible pages. Live profile, draft board and sitemap renderer packaged.');
 }
 let config=JSON.parse(await readFile('.vercel/output/config.json','utf8'));
 config.routes=[
  {src:'/players/?',dest:'/seo/scouting/landing/players.html'},
- {src:'/film/?',dest:'/seo/scouting/landing/film.html'},
+ {src:'/film/?$',dest:'/api/scouting-live?path=/film'},
+ {src:'/film/watch/([A-Za-z0-9_-]{11})/?$',dest:'/api/scouting-live?path=/film/watch/$1'},
+ {src:'/film/watch/[^/]+/?$',dest:'/404.html',status:404},
+ {src:'/video-sitemap\\.xml$',dest:'/api/scouting-live?path=/video-sitemap.xml'},
+ {src:'/scouting-methodology/?$',dest:'/scouting-methodology.html'},
  {src:'/sitemap\\.xml$',dest:'/api/scouting-live?path=/sitemap.xml'},
  {src:'/draft/?$',dest:'/api/scouting-live?path=/draft'},
  {src:'/draft/(all|[0-9]{4})/(qb|rb|wr|te)/?$',dest:'/api/scouting-live?path=/draft/$1/$2'},
@@ -215,7 +227,7 @@ await writeFile('.vercel/output/config.json',JSON.stringify(config,null,2));
 await writeFile(root+'/404.html','<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Player not found | Bobby’s Big Board</title><style>body{margin:0;font:16px/1.6 system-ui;background:#07150c;color:#e5fae8;display:grid;place-items:center;min-height:100vh}main{max-width:620px;padding:30px}a{color:#71e3a0}</style></head><body><main><h1>Player profile not found</h1><p>This scouting page is not available. You can browse all recorded player evaluations in the directory.</p><p><a href="/players">Player Directory</a> · <a href="/draft">NFL Draft Hub</a></p></main></body></html>');
 await copyFile(root+'/404.html',liveFunctionDir+'/404.html');
 if(publicBuild){
-  await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /admin\\nDisallow: /dynasty-engine\\nDisallow: /account\\nDisallow: /watchlist\\nDisallow: /seo\\nDisallow: /api/scouting-live\\nSitemap: https://bobbysbigboard.com/sitemap.xml\\n'.replaceAll('\\n','\n'));
+  await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /admin\\nDisallow: /dynasty-engine\\nDisallow: /account\\nDisallow: /watchlist\\nDisallow: /seo\\nDisallow: /api/scouting-live\\nSitemap: https://bobbysbigboard.com/sitemap.xml\\nSitemap: https://bobbysbigboard.com/video-sitemap.xml\\n'.replaceAll('\\n','\n'));
 }else{
   await writeFile(root+'/robots.txt','User-agent: *\\nDisallow: /\\n'.replaceAll('\\n','\n'));
 }
@@ -501,3 +513,4 @@ try {
 if(qaErrors.length)throw new Error('Preview launch checks failed:\\n'+qaErrors.join('\\n'));
 console.log('Final preview QA passed: favicon, '+assetChecks.length+' app assets, player headshots, embedded movers/profile modules and deep-link routes.');
 console.log('Unified BBB scouting preview, green identity, dynamic ESPN headshots and integrated dynasty tools built. No production deployment.');
+
