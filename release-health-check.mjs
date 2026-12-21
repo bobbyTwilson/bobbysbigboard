@@ -399,6 +399,9 @@ if(!production){
  const contentJs=await get('admin-content-v1.js');
  contains(contentJs,['contentYoutubeFreshness','PERFORMANCE DATA NEEDS REFRESH','daysOld>7'],'creator analytics freshness warning');
  const sitemap=await get('sitemap.xml');
+ const videoSitemapFile=await get('video-sitemap.xml');
+ assert(videoSitemapFile.includes('xmlns:video=')&&videoSitemapFile.includes('<video:player_loc>'),'video sitemap build artifact missing');
+ assert(robots.includes('https://bobbysbigboard.com/video-sitemap.xml'),'video sitemap missing from robots.txt');
  const links=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(x=>x[1]);
  assert(links.length>=400,'public sitemap lost most player coverage');
  assert(links.length===new Set(links).size,'duplicate URLs in sitemap');
@@ -430,7 +433,7 @@ if(!production){
   if(typeof x.src!=='string')return false;
   try{return new RegExp(x.src).test(path)}catch{return false}
  });
- for(const path of ['/scouting/drew-mestemaker','/scouting/a-player-who-definitely-does-not-exist-xxxyyybbb','/draft/2027','/draft/2027/wr','/sitemap.xml']){
+ for(const path of ['/scouting/drew-mestemaker','/scouting/a-player-who-definitely-does-not-exist-xxxyyybbb','/draft/2027','/draft/2027/wr','/sitemap.xml','/film','/film/watch/3icy3ZwSuXc','/video-sitemap.xml']){
   const route=firstMatching(path);
   assert(route&&route.dest.startsWith('/api/scouting-live?path='),'SEO route is not live: '+path);
  }
@@ -445,7 +448,9 @@ const testSlug='bbb-seo-synthetic-new-prospect';
 const testPlayer={player_key:testSlug,name:'Synthetic New Prospect',pos:'WR',college:'Test University',draft_year:2027};
 const testGrade={player_key:testSlug,name:testPlayer.name,pos:'WR',year:2027,grade:77,traits:{speed:8,catching:4,route_running:4},
  overview:'This is an intentionally synthetic test evaluation for verifying that a newly recorded prospect renders immediately. It describes separation, hands, and route timing without appearing in production data.'};
-const testData={site_profiles:[...snapshot.profileRows,testPlayer],site_prospects:[...snapshot.gradeRows,testGrade],site_dynasty:snapshot.rankingRows};
+const testFilmId='bbb-seo-001',draftFilmId='bbb-seo-002',undatedFilmId='bbb-seo-003';
+const testFilm={video_id:testFilmId,player_key:testSlug,title:'Synthetic New Prospect Film & Analysis',description:'Test video on separation & route running. <not-markup>',editorial_status:'approved',video_type:'prospect_breakdown',published_at:'2026-11-01T12:00:00Z'};
+const testData={site_profiles:[...snapshot.profileRows,testPlayer],site_prospects:[...snapshot.gradeRows,testGrade],site_dynasty:snapshot.rankingRows,site_bbb_film_catalog:[...snapshot.filmRows,testFilm,{...testFilm,video_id:draftFilmId,editorial_status:'draft'},{...testFilm,video_id:undatedFilmId,published_at:null},{...testFilm,video_id:'bbb-seo-004',player_key:'missing-player'}]};
 const savedFetch=globalThis.fetch;
 const invoke=async(url,method='GET')=>{
  const headers={};
@@ -473,6 +478,26 @@ try{
  assert(sitemapLive.statusCode===200&&sitemapLive.body.includes('/scouting/'+testSlug+'</loc>'),'live sitemap did not discover newly graded player');
  const board=await invoke('/draft/2027/wr');
  assert(board.statusCode===200&&board.body.includes('/scouting/'+testSlug),'live draft board did not discover newly graded player');
+ // A newly approved film becomes crawlable before another deployment.
+ assert(direct.body.includes('/film/watch/'+testFilmId),'new report lacks its dedicated film link');
+ const films=await invoke('/film');
+ assert(films.statusCode===200&&films.body.includes('href="/film/watch/'+testFilmId+'"')&&!films.body.includes('/film/watch/'+draftFilmId),'live film library must list approved films only');
+ const watch=await invoke('/film/watch/'+testFilmId);
+ assert(watch.statusCode===200&&watch.body.includes('youtube-nocookie.com/embed/'+testFilmId)&&watch.body.includes('href="/scouting/'+testSlug+'"'),'watch page requires an initial HTML video and report link');
+ assert(watch.body.includes('"@type":"VideoObject"')&&watch.body.includes('"uploadDate":"2026-11-01T12:00:00.000Z"')&&watch.body.includes('content="'+(production?'index,follow':'noindex,nofollow')+'"'),'video structured data and environment robots');
+ assert(watch.body.includes('&lt;not-markup&gt;')&&!watch.body.includes('<not-markup>'),'untrusted film description escaped');
+ assert((await invoke('/film/watch/'+draftFilmId)).statusCode===404,'unapproved film is not public');
+ assert((await invoke('/film/watch/bbb-seo-004')).statusCode===404,'orphan film is not public');
+ const undated=await invoke('/film/watch/'+undatedFilmId);
+ assert(undated.statusCode===200&&!undated.body.includes('"@type":"VideoObject"'),'undated film must not invent an upload date');
+ const videoSitemap=await invoke('/video-sitemap.xml');
+ assert(videoSitemap.statusCode===200&&videoSitemap.body.includes('<video:player_loc>https://www.youtube-nocookie.com/embed/'+testFilmId+'</video:player_loc>')&&videoSitemap.body.includes('Synthetic New Prospect Film &amp; Analysis')&&!videoSitemap.body.includes(draftFilmId)&&!videoSitemap.body.includes(undatedFilmId),'video sitemap eligibility and XML escaping');
+ assert(sitemapLive.body.includes('/film/watch/'+testFilmId+'</loc>')&&!sitemapLive.body.includes('/film/watch/'+draftFilmId+'</loc>'),'regular sitemap advertises approved watch pages only');
+ assert(!videoSitemap.body.includes('cdERkoRmnH0'),'known restricted video may not enter video sitemap');
+ const restricted=await invoke('/film/watch/cdERkoRmnH0');
+ if(restricted.statusCode===200)assert(!restricted.body.includes('<iframe')&&!restricted.body.includes('"@type":"VideoObject"')&&restricted.body.includes(production?'noindex,follow':'noindex,nofollow'),'restricted video is YouTube-only');
+ const method=await invoke('/scouting-methodology');
+ assert(method.statusCode===200&&method.body.includes('Bobby Wilson')&&method.body.includes('/draft/2027')&&method.body.includes('Scouting methodology'),'methodology author and board links');
  const unknown=await invoke('/scouting/bbb-not-a-real-person-404-test');
  assert(unknown.statusCode===404,'unknown profiles must return actual HTTP 404');
  const thin=await invoke('/scouting/wyatt-young');
@@ -481,8 +506,11 @@ try{
  const fallback=await invoke('/scouting/drew-mestemaker');
  assert(fallback.statusCode===200&&fallback.body.includes('Drew Mestemaker')&&fallback.headers['x-bbb-seo-source']==='build-snapshot','known report must survive a data outage');
  assert(fallback.headers['cache-control']==='no-store','outage fallback must not hide a later recovery');
+ assert((await invoke('/film/watch/'+testFilmId)).statusCode===503,'new film cannot become false 404 during outage');
+ assert((await invoke('/video-sitemap.xml')).statusCode===503,'avoid stale film approvals during outage');
  const unavailable=await invoke('/scouting/'+testSlug);
  assert(unavailable.statusCode===503,'unknown-to-snapshot profile during data outage must be retryable, not a false 404');
 }finally{globalThis.fetch=savedFetch;}
 await access(root+'/admin-film-v1.js');
 console.log('BBB release audit passed: admin editing and publishing, private access markers, client scripts, '+(production?'canonical/indexing and HTTP 404 routes':'preview noindex and free tools')+'.');
+
