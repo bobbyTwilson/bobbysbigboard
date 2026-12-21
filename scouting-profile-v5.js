@@ -2,8 +2,10 @@
    Standalone initializer invoked from scouting-preview.js inside its existing scope. */
 window.BBB_PROFILE_V5 = async function(ctx){
  const {app,p,r,g,a,s,sample,photo,videos,prospects,profiles,esc,stat,section,bbbDb,setTitle}=ctx;
- setTitle(p.name+" | Scouting & Film");
- const hasGrade=g?.grade!=null&&Number.isFinite(Number(g.grade));
+ const hasGrade=g?.grade!=null&&String(g.grade).trim()!==""&&Number.isFinite(Number(g.grade));
+ const draftClass=Number(g?.year||p.draft_year);
+ const hasClass=Number.isInteger(draftClass)&&draftClass>=2000&&draftClass<=2100;
+ setTitle(p.name+" — "+(hasGrade&&hasClass?draftClass+" NFL Draft Scouting Report & Grade":"Football Scouting & Dynasty"));
  const gradeText=hasGrade?Number(g.grade).toFixed(1):"Not graded";
  const traits=Object.entries(g?.traits||{}).filter(([,val])=>val!=null&&val!=="").map(([name,val])=>({name,val:Number(val)})).filter(x=>Number.isFinite(x.val)&&x.val>=0);
  const range=entry=>Number(entry.name.match(/\((5|10)\)\s*$/)?.[1])||((/^(speed|acceleration|analytics)$/i.test(entry.name)||entry.val>5)?10:5);
