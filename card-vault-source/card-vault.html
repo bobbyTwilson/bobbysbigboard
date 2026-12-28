@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14191f">
+<title>Bobby's Card Vault</title>
+<link rel="stylesheet" href="/card-vault/vault.css">
+<script src="/card-vault/vault.js" defer></script>
+</head>
+<body data-mode="__MODE__">
+<header class="top"><div class="wrap top-inner"><a class="brand" href="/card-vault/"><span class="mark">BV</span><span><strong>BOBBY'S</strong><small>CARD VAULT</small></span></a><div class="top-actions"><a href="/card-vault/" id="collection-link" hidden>Collection</a><a href="/card-vault/manage/" class="button subtle" id="manage-link">Manage collection</a><button class="button subtle" id="signout" hidden>Sign out</button></div></div></header>
+<main class="wrap">
+<section class="hero"><div><p class="eyebrow">THE COLLECTION</p><h1>Card Vault<span>.</span></h1><p>Your favorite players, rare finds and everyday pulls — all in one place.</p></div><div class="hero-number"><strong id="hero-count">—</strong><span>CARDS OWNED</span></div></section>
+<section class="metrics" aria-label="Collection summary">
+<div><span>Total cards</span><strong id="total">—</strong></div><div><span>Numbered</span><strong id="numbered">—</strong></div><div><span>Autographs</span><strong id="autos">—</strong></div><div><span>Rookies</span><strong id="rookies">—</strong></div><div><span>Est. value</span><strong id="value">—</strong><small id="value-note">Based on recorded estimates</small></div><div id="cost-metric" hidden><span>Total paid</span><strong id="cost">—</strong><small>Owner only</small></div>
+</section>
+<section id="auth-panel" class="panel" hidden><h2>Owner sign-in</h2><p>Use your existing Bobby's Big Board account to manage cards. Visitors cannot change your collection.</p><form id="auth-form"><div class="formgrid"><label>Email<input name="email" type="email" autocomplete="username" required></label><label>Password<input name="password" type="password" autocomplete="current-password" required></label></div><button type="submit" class="button primary">Sign in</button></form><p id="auth-message" class="status" role="status"></p></section>
+<section id="editor" class="panel" hidden>
+<div class="section-head"><h2 id="form-title">Add a card</h2><button id="reset-form" class="button subtle" type="button">Clear</button></div>
+<form id="card-form">
+<div class="formgrid">
+<label>Player / subject<input name="player" required maxlength="150" placeholder="e.g. Priest Holmes"></label>
+<label>Team<input name="team" maxlength="100" placeholder="Kansas City Chiefs"></label>
+<label>Sport<select name="sport"><option>Football</option><option>Baseball</option><option>Basketball</option><option>Golf</option><option>Hockey</option><option>Other</option></select></label>
+<label>Year<input name="year" type="number" min="1800" max="2100" placeholder="2005"></label>
+<label>Brand<input name="brand" maxlength="100" placeholder="Topps"></label>
+<label>Set<input name="set_name" maxlength="150" placeholder="Bowman"></label>
+<label>Parallel / insert<input name="parallel" maxlength="150" placeholder="Blue"></label>
+<label>Card number<input name="card_number" maxlength="60" placeholder="#120"></label>
+<label>Serial number<input name="serial_number" maxlength="60" placeholder="47/99"></label>
+<label>Condition / grade<input name="condition" maxlength="100" placeholder="Raw, PSA 9…"></label>
+<label>Quantity<input name="quantity" type="number" min="1" max="10000" value="1" required></label>
+<label>Estimated value per card ($)<input name="estimate" type="number" min="0" step=".01"></label>
+<label>Estimate as of<input name="estimate_date" type="date"></label>
+<label>Comparable sold listing (URL)<input name="comp_url" type="url" placeholder="https://…"></label>
+<label class="wide">Reference image URL<input name="reference_image" type="url" placeholder="https://…"></label>
+<label class="wide">Reference image source (page URL)<input name="image_source" type="url" placeholder="https://…"></label>
+<label>Front photo<input name="front" type="file" accept="image/jpeg,image/png,image/webp"><small id="front-status">Optional; 5 MB max</small></label>
+<label>Back photo<input name="back" type="file" accept="image/jpeg,image/png,image/webp"><small id="back-status">Optional; 5 MB max</small></label>
+<div class="wide checks"><label><input type="checkbox" name="is_rookie"> Rookie</label><label><input type="checkbox" name="is_autograph"> Autograph</label><label><input type="checkbox" name="is_memorabilia"> Patch / memorabilia</label><label><input type="checkbox" name="is_graded"> Graded</label></div>
+<label class="wide">Public card notes<textarea name="public_notes" rows="2" maxlength="2000"></textarea></label>
+</div>
+<h3>Private details</h3><div class="formgrid">
+<label>Purchase price per card ($)<input name="paid" type="number" min="0" step=".01"></label>
+<label>Purchase date<input type="date" name="purchase_date"></label>
+<label>Purchase source<input name="purchase_source" maxlength="200"></label>
+<label>Storage location<input name="storage_location" maxlength="200" placeholder="Box 2 · Numbered"></label>
+<label class="wide">Private notes<textarea name="private_notes" rows="2" maxlength="3000"></textarea></label>
+</div><div class="actions"><button class="button primary" id="save" type="submit">Save card</button><button type="button" id="delete-card" class="button danger" hidden>Delete card</button><button type="button" id="export" class="button subtle">Export inventory CSV</button></div><p id="edit-message" class="status" role="status"></p>
+</form>
+</section>
+<section id="collection"><div class="section-head"><div><h2>Collection</h2><p id="result-count">Loading inventory…</p></div><div class="view-switch"><button id="gallery-button" type="button" aria-pressed="true">Gallery</button><button id="table-button" type="button" aria-pressed="false">Table</button></div></div>
+<div class="filters"><label class="search"><span class="sr-only">Search collection</span><input id="search" type="search" placeholder="Search players, teams, sets…"></label><label><span class="sr-only">Sport</span><select id="sport-filter"><option value="">All sports</option></select></label><label><span class="sr-only">Card type</span><select id="type-filter"><option value="">All card types</option><option value="numbered">Numbered</option><option value="is_rookie">Rookies</option><option value="is_autograph">Autographs</option><option value="is_memorabilia">Memorabilia</option><option value="is_graded">Graded</option></select></label><label><span class="sr-only">Sort cards</span><select id="sort"><option value="new">Recently added</option><option value="player">Player A–Z</option><option value="value">Highest estimated value</option><option value="year">Newest cards</option></select></label></div>
+<p id="load-error" class="status error" role="alert" hidden></p><div id="gallery" class="gallery" aria-live="polite"></div><div id="table-wrap" class="table-wrap" hidden><table><thead><tr><th>Card</th><th>Player / Team</th><th>Set / Year</th><th>Serial</th><th>Qty</th><th>Est. value each</th><th class="owner-col" hidden>Paid each</th><th class="owner-col" hidden>Location</th><th class="owner-col" hidden>Edit</th></tr></thead><tbody id="table-body"></tbody></table></div>
+<div id="empty" class="empty" hidden><div class="empty-symbol"><span></span><span></span></div><h3 id="empty-title">Your collection starts here.</h3><p id="empty-copy">As cards are cataloged, they'll appear in this gallery.</p><a id="empty-add" class="button primary" href="/card-vault/manage/">Add your first card</a></div>
+</section>
+</main>
+<footer class="wrap foot"><span>Bobby's Card Vault</span><span>Estimated values are dated estimates, not guarantees.</span></footer>
+<dialog id="detail"><button class="close" aria-label="Close details">×</button><div id="detail-content"></div></dialog>
+</body>
+</html>
